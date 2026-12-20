@@ -1,0 +1,57 @@
+[
+  {
+    "key": "tcb",
+    "name": "TCB",
+    "senders": ["thetindung@techcombank.com.vn"],
+    "cards": [
+      {
+        "id": "C001",
+        "name": "Everyday"
+      }
+    ]
+  },
+  {
+    "key": "vib",
+    "name": "VIB",
+    "senders": ["info@card.vib.com.vn"],
+    "cards": [
+      {
+        "id": "C002",
+        "name": "Cash Back"
+      }
+    ]
+  },
+  {
+    "key": "hdb",
+    "name": "HDB",
+    "senders": ["estatement@hdbank.com.vn"],
+    "cards": [
+      {
+        "id": "C003",
+        "name": "Vietjet Platinum"
+      }
+    ]
+  },
+  {
+    "key": "liobank",
+    "name": "Liobank",
+    "senders": ["info@liobank.vn"],
+    "cards": [
+      {
+        "id": "C004",
+        "name": "Credit Card"
+      }
+    ]
+  },
+  {
+    "key": "cake",
+    "name": "CAKE",
+    "senders": ["no-reply@cake.vn"],
+    "cards": [
+      {
+        "id": "C005",
+        "name": "Unknown"
+      }
+    ]
+  }
+]

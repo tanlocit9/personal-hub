@@ -1,27 +1,27 @@
-mod calendar;
-mod db;
-mod gmail;
-mod google;
-mod import;
-mod pdf;
-mod storage;
-mod ui;
-
-#[cfg(test)]
-mod tests;
+mod financial;
+mod infra;
+mod shell;
 
 use anyhow::{anyhow, Context, Result};
 use clap::{Parser, Subcommand};
-use sqlx::SqlitePool;
-use std::{env, net::SocketAddr, path::PathBuf, sync::Arc};
-use tokio::sync::Mutex;
+use financial::Financial;
+use infra::sqlite;
+use std::{
+    net::SocketAddr,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 #[derive(Parser)]
+#[command(arg_required_else_help = true)]
 struct Args {
     #[arg(long, default_value = "data")]
     data_dir: PathBuf,
+    /// Erase and recreate the Personal Hub SQLite database in the selected data directory.
+    #[arg(long)]
+    fresh: bool,
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
@@ -29,66 +29,19 @@ enum Command {
     Serve {
         #[arg(long, default_value = "127.0.0.1:3030")]
         listen: SocketAddr,
+        /// Interval between automatic Gmail syncs while serving. Zero disables background jobs.
+        #[arg(long, default_value_t = 900)]
+        mail_sync_seconds: u64,
     },
-    AddCard {
-        id: String,
-        bank: String,
-        name: String,
-    },
+    ExtractMail,
     SyncGmail {
         #[arg(long)]
         message: Option<String>,
     },
-    Parse {
-        #[arg(long)]
-        source: Option<i64>,
-    },
-    Import {
-        file: PathBuf,
-        #[arg(long)]
-        origin: String,
-        #[arg(long, required_unless_present = "apply")]
-        dry_run: bool,
-        #[arg(long, conflicts_with = "dry_run")]
-        apply: bool,
-    },
-    SyncCalendar,
-}
-
-#[derive(Clone)]
-struct App {
-    db: SqlitePool,
-    dir: PathBuf,
-    http: reqwest::Client,
-    oauth: Arc<Mutex<Option<google::Pending>>>,
-    job: Arc<Mutex<()>>,
-}
-
-impl App {
-    async fn open(dir: PathBuf) -> Result<Self> {
-        db::private_dir(&dir)?;
-        Ok(Self {
-            db: db::open(&dir).await?,
-            dir,
-            http: reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(45))
-                .build()?,
-            oauth: Default::default(),
-            job: Default::default(),
-        })
-    }
-}
-
-fn required(name: &str) -> Result<String> {
-    env::var(name)
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-        .with_context(|| format!("Missing configuration setting {name}"))
 }
 
 fn main() {
     let args = Args::parse();
-    // Load the environment before Tokio starts worker threads.
     let config = match dotenvy::from_path(".env") {
         Ok(()) => Ok(()),
         Err(error) if error.not_found() => Ok(()),
@@ -97,49 +50,55 @@ fn main() {
         )),
     };
     if let Err(error) = config.and_then(|()| run(args)) {
-        // Display application context only. Driver details may include source data.
         eprintln!("Error: {error}");
         std::process::exit(1);
     }
 }
 
-#[tokio::main]
-async fn run(args: Args) -> Result<()> {
-    let app = App::open(args.data_dir)
-        .await
-        .context("Could not open SQLite or the data directory")?;
-    match args.command {
-        Command::Serve { listen } => {
-            if !listen.ip().is_loopback() || listen.port() == 0 {
-                return Err(anyhow!("Use a loopback address with a fixed port"));
-            }
-            ui::serve(app, listen).await?;
-        }
-        Command::AddCard { id, bank, name } => db::add_card(&app.db, &id, &bank, &name).await?,
-        Command::SyncGmail { message } => {
-            let report = gmail::sync(&app, message.as_deref()).await?;
-            println!("New PDFs saved: {}", report.saved_pdfs);
-            println!(
-                "Statement emails processed from body text: {}",
-                report.statements_from_mail
-            );
-            for (id, reason) in report.review {
-                println!("Message {id} needs review: {reason}");
-            }
-        }
-        Command::Parse { source } => {
-            let report = pdf::parse(&app, source).await?;
-            println!("Parsed: {}. Needs review: {}", report.parsed, report.review);
-        }
-        Command::Import {
-            file,
-            origin,
-            apply,
-            ..
-        } => import::run(&app.db, &file, &origin, apply).await?,
-        Command::SyncCalendar => {
-            println!("Updated {} statement periods", calendar::sync(&app).await?)
-        }
+async fn prepare_data(dir: &Path, fresh: bool) -> Result<()> {
+    if fresh {
+        sqlite::reset(dir)
+            .await
+            .context("Could not reset Personal Hub SQLite data")?;
+        println!("Personal Hub SQLite data reset.");
     }
     Ok(())
+}
+
+#[tokio::main]
+async fn run(args: Args) -> Result<()> {
+    match args.command {
+        Some(Command::Serve {
+            listen,
+            mail_sync_seconds,
+        }) => {
+            let shell = shell::Shell::bind(listen).await?;
+            prepare_data(&args.data_dir, args.fresh).await?;
+            let pool = sqlite::open(&args.data_dir).await?;
+            let financial = Financial::new(args.data_dir, pool)?;
+            let api = financial.clone().router(shell.origin().to_owned());
+            let server = shell.serve(financial::ENTRY, api);
+            if mail_sync_seconds == 0 {
+                server.await
+            } else {
+                tokio::select! {
+                    result = server => result,
+                    _ = financial.run_mail_jobs(Duration::from_secs(mail_sync_seconds)) => Ok(()),
+                }
+            }
+        }
+        Some(Command::SyncGmail { message }) => {
+            prepare_data(&args.data_dir, args.fresh).await?;
+            let pool = sqlite::open(&args.data_dir).await?;
+            Financial::new(args.data_dir, pool)?
+                .sync_gmail(message.as_deref())
+                .await
+        }
+        Some(Command::ExtractMail) => {
+            prepare_data(&args.data_dir, args.fresh).await?;
+            let pool = sqlite::open(&args.data_dir).await?;
+            Financial::new(args.data_dir, pool)?.extract_mail().await
+        }
+        None => prepare_data(&args.data_dir, args.fresh).await,
+    }
 }
