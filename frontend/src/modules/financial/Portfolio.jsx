@@ -24,7 +24,7 @@ const today = () =>
     new Date(),
   )
 
-export function Portfolio({ page, tab, setTab }) {
+export function Portfolio({ page, tab }) {
   const [values, setValues] = useState(defaults)
   const [rules, setRules] = useState(allocationDefaults)
   const [useNav, toggle] = useState(true)
@@ -266,9 +266,6 @@ export function Portfolio({ page, tab, setTab }) {
           hidden={page !== 'portfolio' && !isFire}
           className="workspace portfolio"
         >
-          <a className="back-home" href="/financial">
-            ← Tổng quan tài chính
-          </a>
           <header className="page-header">
             <h1>
               {isFire
@@ -277,17 +274,6 @@ export function Portfolio({ page, tab, setTab }) {
                   ? 'TCBS Daily'
                   : 'Danh mục đầu tư'}
             </h1>
-            {!isFire && (
-              <button
-                className="button secondary"
-                onClick={() => {
-                  setError('')
-                  setTab(tab === 'daily' ? 'ledger' : 'daily')
-                }}
-              >
-                {tab === 'daily' ? 'Về sổ giao dịch' : 'Nhập từ TCBS Daily'}
-              </button>
-            )}
           </header>
           {!isFire && (
             <>
@@ -446,18 +432,6 @@ export function Portfolio({ page, tab, setTab }) {
                       </button>
                     </div>
                   </Dialog>
-                  <a
-                    className="shortcut"
-                    href={
-                      tab === 'perf'
-                        ? '/financial?view=portfolio'
-                        : '/financial?view=portfolio#perf'
-                    }
-                  >
-                    {tab === 'perf'
-                      ? 'Vị thế và giao dịch →'
-                      : 'Hiệu suất và NAV →'}
-                  </a>
                 </div>
                 {tab === 'perf' ? (
                   <>

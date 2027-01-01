@@ -1,3 +1,4 @@
+import { Navigation } from './modules/financial/Navigation.jsx'
 import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Financial } from './modules/financial/Financial.jsx'
@@ -70,44 +71,11 @@ function Hub() {
   }
   return (
     <div className="finance-shell" onClick={navigate}>
-      <header className="topline">
-        <div>
-          <a className="brand" href="/financial">
-            <span className="brand-mark" aria-hidden="true">
-              P
-            </span>
-            Personal Hub
-          </a>
-          <nav className="finance-nav" aria-label="Tài chính">
-            {[
-              ['overview', 'Tổng quan'],
-              ['portfolio', 'Đầu tư'],
-              ['fire', 'FIRE'],
-            ].map(([key, text]) => (
-              <a
-                key={key}
-                aria-current={page === key ? 'page' : undefined}
-                href={
-                  key === 'overview' ? '/financial' : '/financial?view=' + key
-                }
-              >
-                {text}
-              </a>
-            ))}
-          </nav>
-          <a href={page === 'mail' ? '/financial' : '/financial?view=mail'}>
-            {page === 'mail' ? 'Tổng quan' : 'Thư tài chính'}
-          </a>
-        </div>
-      </header>
-      {page === 'mail' && <Financial />}
-      <Portfolio
-        page={page}
-        tab={tab}
-        setTab={(key) =>
-          go('/financial?view=portfolio' + (key === 'ledger' ? '' : '#' + key))
-        }
-      />
+      <Navigation page={page} tab={tab} />
+      <div className="finance-content">
+        {page === 'mail' && <Financial />}
+        <Portfolio page={page} tab={tab} />
+      </div>
     </div>
   )
 }

@@ -7,7 +7,7 @@ Bản thực thi này bổ sung sổ thử nghiệm và bộ mô phỏng. [Roadm
 - Dùng Rust 1.89 trở lên, Node.js 20.19+ hoặc 22.12+ và Poppler bản đang được cập nhật. Kiểm tra `pdftotext -v` trong cùng môi trường khởi động Hub. Trên Debian dùng gói poppler-utils. Trên Windows thêm thư mục chứa pdftotext.exe vào PATH. Chỉ cần Poppler khi đọc PDF mới.
 - Trong frontend chạy `npm ci` và `npm run build`. Từ gốc repo chạy `cargo run -- serve`. Dùng thư mục dữ liệu riêng từng hộp thư, sao lưu trước khi nâng cấp. Migration 0005 bổ sung bộ nhớ đệm SQLite. Không dùng --fresh trên dữ liệu cần giữ.
 - Dùng cùng kết nối Gmail chỉ đọc của Thư tài chính. Kiểm tra tên nhãn tcbs_daily trong config/mail-labels.json hoặc HUB_CONFIG_DIR, giữ nguyên mail_type. Nhãn phải áp dụng cho cả thư cũ cần đọc. Thư mới cần được Gmail gắn nhãn. Đồng bộ theo chu kỳ hiện có hoặc bấm Đồng bộ Gmail. Chỉ truy vấn báo cáo kết quả giao dịch đúng người gửi trong nhãn đó.
-- Mở thư và bấm Xem lệnh trong PDF hoặc vào Danh mục → TCBS Daily. Đọc từng tệp hoặc cả trang, chọn báo cáo để đối chiếu. PDF cần có lớp văn bản theo mẫu TCBS được hỗ trợ. Tệp mã hóa, nhiều PDF, sai ngày hoặc lệch số liệu cần kiểm tra thủ công. Không cung cấp mật khẩu qua giao diện.
+- Mở thư và bấm Xem lệnh trong PDF hoặc chọn TCBS Daily ở menu bên trái. Đọc từng tệp hoặc cả trang, chọn báo cáo để đối chiếu. PDF cần có lớp văn bản theo mẫu TCBS được hỗ trợ. Tệp mã hóa, nhiều PDF, sai ngày hoặc lệch số liệu cần kiểm tra thủ công. Không cung cấp mật khẩu qua giao diện.
 - Mỗi lần đọc mới tải một tệp từ hộp thư đã liên kết sau khi kiểm tra CSRF và nguồn. Bản PDF tạm được dọn sau khi đọc. Văn bản trích xuất được giữ trong SQLite cục bộ cùng tham chiếu thư. Bảo vệ thư mục dữ liệu và tệp xuất như sao kê ngân hàng. Khi không có mạng vẫn có thể xem lại bản đã lưu và còn thuộc nhãn.
 
 ## Đối chiếu
@@ -40,7 +40,7 @@ Lương là dòng thu nhập. Phần còn lại nằm trong số dư ngân hàng
 
 ## Hiệu suất và dự phóng
 
-Trong Đầu tư → Hiệu suất và NAV → Chốt NAV và nạp giá, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Xác nhận trước khi thay một phiên. Nhấn Lưu thay đổi trước khi đóng trang.
+Trong Hiệu suất và NAV → Chốt NAV và nạp giá, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Xác nhận trước khi thay một phiên. Nhấn Lưu thay đổi trước khi đóng trang.
 
 Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho một thư mục, chưa gom nhiều tài khoản. Sổ và giá chốt được lưu cùng giao dịch cơ sở dữ liệu và kiểm tra phiên bản trước khi ghi. Khi có xung đột giữa các tab, xuất sổ tạm trước khi tải lại để đối chiếu. NAV được tính lại từ giá và sổ, nên điều chỉnh giao dịch quá khứ cũng điều chỉnh lịch sử. Không có lịch tự lấy giá. Để trống giá khi chỉ giữ tiền. Không dùng giá đã điều chỉnh cổ tức nếu sổ đã ghi cổ tức tương ứng.
 
@@ -61,8 +61,10 @@ Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho m�
 
 ## Điều hướng
 
+Menu bên trái đánh dấu trang đang mở. Trên màn hình rộng tối đa 860 px, bấm nút ở góc trên bên trái để mở menu. Chọn một mục hoặc nhấn Escape để đóng.
+
 - Tổng quan ở `/financial`. Bấm thẻ tài sản ròng để chỉnh số dư hiện tại. Biểu đồ dùng các phiên đã ghi đủ số dư, so sánh phiên mới nhất với phiên cuối tháng liền trước. Thẻ số dư hiện tại có thể khác điểm cuối biểu đồ nếu bạn chưa ghi số dư lịch sử tương ứng.
-- Đầu tư ở `/financial?view=portfolio`. Mở Ghi giao dịch, Sổ và giá Omni hoặc Nhập từ TCBS Daily. Bấm Tiền mặt và cổ phiếu để xem phân bổ, lãi lỗ và cổ tức. Hiệu suất và NAV ở `/financial?view=portfolio#perf`.
+- Đầu tư ở `/financial?view=portfolio`. Mở Ghi giao dịch hoặc Sổ và giá Omni. Chọn TCBS Daily trong menu để nhập báo cáo. Bấm Tiền mặt và cổ phiếu để xem phân bổ, lãi lỗ và cổ tức. Hiệu suất và NAV ở `/financial?view=portfolio#perf`.
 - FIRE ở `/financial?view=fire`. Liên kết cũ `/financial?view=portfolio#fire` vẫn mở trang này. Mục Thiết lập FIRE chứa cả quy tắc tài sản lẫn giả định dự phóng.
 - Thư tài chính → Đồng bộ Gmail mở phần kết nối và đồng bộ. Với các thay đổi trong sổ và mục tiêu, đóng hộp thoại rồi bấm Lưu thay đổi để ghi vào SQLite.
 
