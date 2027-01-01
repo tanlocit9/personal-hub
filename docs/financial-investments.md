@@ -12,13 +12,13 @@ Bản thực thi này bổ sung sổ thử nghiệm và bộ mô phỏng. [Roadm
 
 ## Đối chiếu
 
-Nhập tiền và vị thế ban đầu qua sổ trước khi nhập lịch sử theo thời gian. Chọn **Lưu sổ & lịch sử** để ghi vào SQLite. Sổ đã lưu được mở lại tự động. JSON chỉ sao lưu giao dịch. Thay sổ bằng JSON sẽ bỏ lịch sử giá sau khi xác nhận và lưu. Chỉ bấm Ghi báo cáo vào sổ sau khi kiểm tra. Các dòng khớp giống nhau trong cùng PDF được giữ riêng. Trùng mã thư hoặc trùng ngày, chiều, mã, giá và số lượng với sổ hiện tại sẽ chặn cả báo cáo để kiểm tra. Lệnh lô lẻ đã khớp vẫn được ghi nhận từ TCBS. Mua bán thủ công theo lô 100.
+Nhập tiền và vị thế ban đầu qua sổ trước khi nhập lịch sử theo thời gian. Chọn **Lưu thay đổi** để ghi vào SQLite. Sổ đã lưu được mở lại tự động. JSON chỉ sao lưu giao dịch. Thay sổ bằng JSON sẽ bỏ lịch sử giá sau khi xác nhận và lưu. Chỉ bấm Ghi báo cáo vào sổ sau khi kiểm tra. Các dòng khớp giống nhau trong cùng PDF được giữ riêng. Trùng mã thư hoặc trùng ngày, chiều, mã, giá và số lượng với sổ hiện tại sẽ chặn cả báo cáo để kiểm tra. Lệnh lô lẻ đã khớp vẫn được ghi nhận từ TCBS. Mua bán thủ công theo lô 100.
 
 Tiền và vị thế cập nhật ngày giao dịch, chưa tính sức mua theo thanh toán, ứng trước hay margin. Đối chiếu riêng cổ tức, chuyển khoản, quyền và các tài khoản khác. Phí và thuế đã được cộng vào chi phí. Tệp giá omni-close-v1 cần nạp lại sau khi thay đổi sổ. Thiếu giá thì NAV chưa xác định.
 
 ## FIRE
 
-Vào Danh mục → FIRE. Mục tiêu bằng chi tiêu tháng nhân 12 chia tỷ lệ rút năm. Nhập vốn đủ điều kiện sau khi loại quỹ dự phòng, nợ và tài sản không dành cho FIRE. Chỉ dùng toàn bộ NAV khi phù hợp. Không trừ cùng khoản nợ hai lần. Các giả định chỉ tồn tại trong phiên.
+Bấm Mục tiêu FIRE trên trang đầu, sau đó mở Điều chỉnh mục tiêu và mức góp. Mục tiêu bằng chi tiêu tháng nhân 12 chia tỷ lệ rút năm. Nhập vốn đủ điều kiện sau khi loại quỹ dự phòng, nợ và tài sản không dành cho FIRE. Chỉ dùng toàn bộ NAV khi phù hợp. Không trừ cùng khoản nợ hai lần. Mặc định lấy NAV đầu tư khi có đủ giá. Bỏ chọn nếu muốn nhập vốn FIRE riêng. Lưu thay đổi ghi các giả định cơ sở cùng sổ vào SQLite. Thiết lập thử nghiệm của kịch bản giảm giá chỉ tồn tại trong phiên.
 
 Dự phóng theo tháng, lãi suất thực bằng (1 + lợi suất danh nghĩa sau phí và thuế) / (1 + lạm phát) trừ 1. Góp cuối tháng theo sức mua cố định. Tăng mức góp sau số tháng trả nợ đã nhập. Khi thiếu tiền mô phỏng dừng. Mốc đầu tiên là ước tính, chưa mô hình hóa biến động lợi suất, lạm phát bất thường hoặc xác suất cạn vốn sau nghỉ hưu.
 
@@ -28,15 +28,17 @@ Chạy `cargo test --locked` từ gốc và `node --test src/modules/financial/*
 
 ## Tổng quan tài chính
 
-Chọn Tổng quan hoặc mở /financial?view=overview. Sổ, giá và giả định FIRE được giữ khi chuyển màn hình trong cùng phiên giao diện. Tải lại trang hoặc rời ứng dụng sẽ mất dữ liệu tạm. Tệp JSON của sổ chỉ lưu giao dịch. Chỉ giá đã chốt và đã lưu mới được khôi phục. Số dư ngoài sổ và giả định FIRE cần nhập lại.
+Mở /financial để xem tài sản ròng, NAV và tiến độ FIRE. Bấm vào mỗi thẻ để mở chi tiết. Thư tài chính ở /financial?view=mail. Sổ, giá và giả định FIRE được giữ khi chuyển màn hình trong cùng phiên giao diện. Tải lại trang hoặc rời ứng dụng sẽ mất dữ liệu tạm. Tệp JSON của sổ chỉ lưu giao dịch. Chỉ giá đã chốt và đã lưu mới được khôi phục. Số dư ngoài sổ và giả định FIRE cơ sở được khôi phục từ lần lưu cuối. Kiểm tra lại số nhập tay khi ngày định giá thay đổi.
 
 NAV đầu tư gồm tiền mặt trong sổ và giá trị cổ phiếu theo giá đóng cửa đã nhập. Lãi lỗ gồm phần đã chốt, phần đang giữ và cổ tức đã nhận. Dòng tiền nạp và rút vốn được hiển thị riêng. Khi thiếu giá, kiểm tra danh sách mã cần bổ sung ở đầu trang.
 
 Tài sản ròng cá nhân cộng thêm số dư ngân hàng và tài sản ngoài sổ, trừ dư nợ hiện tại. Nhập cả ba khoản theo cùng ngày, ghi 0 khi không phát sinh. Sao kê không tự động thay thế dư nợ hiện tại vì có thể đã phát sinh thanh toán. Vốn FIRE vẫn do người dùng xác định riêng.
 
+Lương là dòng thu nhập. Phần còn lại nằm trong số dư ngân hàng, phần chuyển sang đầu tư được ghi thành khoản nạp vào sổ và giảm số dư ngân hàng tương ứng. Không cộng lại lương vào giá trị tài sản hoặc lợi nhuận. Chưa đồng bộ bảng lương.
+
 ## Hiệu suất và dự phóng
 
-Trong Danh mục → Hiệu suất, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Nhập điểm đóng cửa VN-Index đầu và cuối kỳ nếu cần so sánh. Xác nhận trước khi thay một phiên. Nhấn Lưu sổ & lịch sử trước khi đóng trang.
+Trong Mục tiêu FIRE → Hiệu suất đầu tư và lịch sử NAV, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Nhập điểm đóng cửa VN-Index đầu và cuối kỳ nếu cần so sánh. Xác nhận trước khi thay một phiên. Nhấn Lưu thay đổi trước khi đóng trang.
 
 Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho một thư mục, chưa gom nhiều tài khoản. Sổ và giá chốt được lưu cùng giao dịch cơ sở dữ liệu và kiểm tra phiên bản trước khi ghi. Khi có xung đột giữa các tab, xuất sổ tạm trước khi tải lại để đối chiếu. NAV được tính lại từ giá và sổ, nên điều chỉnh giao dịch quá khứ cũng điều chỉnh lịch sử. Không có lịch tự lấy giá. Để trống giá khi chỉ giữ tiền. Không dùng giá đã điều chỉnh cổ tức nếu sổ đã ghi cổ tức tương ứng.
 

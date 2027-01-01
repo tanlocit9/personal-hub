@@ -182,7 +182,7 @@ export function Daily({ events, update }) {
                   notify(
                     'Đã ghi ' +
                       rows.length +
-                      ' lệnh. Bấm Lưu sổ & lịch sử để giữ thay đổi.',
+                      ' lệnh. Bấm Lưu thay đổi để giữ giao dịch.',
                   )
               } catch (e) {
                 fail(e.message)

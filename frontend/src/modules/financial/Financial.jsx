@@ -104,7 +104,7 @@ export function Financial() {
     if (oauth === 'connected') setNotice('Đã kết nối Gmail.')
     if (oauth === 'wrong-mailbox') setActionError('Thư mục dữ liệu đã gắn với một tài khoản Gmail khác. Hãy chọn lại tài khoản cũ hoặc dùng thư mục dữ liệu riêng.')
     if (oauth === 'failed') setActionError('Kết nối Gmail thất bại. Vui lòng thử lại.')
-    if (oauth) history.replaceState(null, '', '/financial')
+    if (oauth) history.replaceState(null, '', '/financial?view=mail')
   }, [])
 
   useEffect(() => {

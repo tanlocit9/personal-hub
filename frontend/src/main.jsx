@@ -12,7 +12,11 @@ const pages = {
 function route() {
   const view = new URLSearchParams(location.search).get('view')
   return {
-    page: Object.hasOwn(pages, view) ? view : 'mail',
+    page: new URLSearchParams(location.search).has('oauth')
+      ? 'mail'
+      : Object.hasOwn(pages, view)
+        ? view
+        : 'overview',
     tab: ['#fire', '#daily', '#perf'].includes(location.hash)
       ? location.hash.slice(1)
       : 'ledger',
@@ -27,9 +31,12 @@ function Hub() {
   }, [])
   useEffect(() => {
     document.title =
-      (page === 'overview' ? 'Tổng quan tài chính' : pages[page]) +
-      ' · Personal Hub'
-  }, [page])
+      (page === 'overview'
+        ? 'Tổng quan tài chính'
+        : page === 'portfolio' && ['fire', 'perf'].includes(tab)
+          ? 'Mục tiêu FIRE'
+          : pages[page]) + ' · Personal Hub'
+  }, [page, tab])
   function go(href) {
     if (href === location.pathname + location.search + location.hash) return
     history.pushState(null, '', href)
@@ -56,27 +63,20 @@ function Hub() {
     go(link.pathname + link.search + link.hash)
   }
   return (
-    <div className="hub" onClick={navigate}>
-      <aside className="sidebar">
-        <a className="brand" href="/financial?view=overview">
-          <span className="brand-mark" aria-hidden="true">
-            P
-          </span>
-          Personal Hub
-        </a>
-        <nav aria-label="Module">
-          {Object.entries(pages).map(([key, label]) => (
-            <a
-              key={key}
-              className="module-link"
-              href={key === 'mail' ? '/financial' : '/financial?view=' + key}
-              aria-current={page === key ? 'page' : undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-      </aside>
+    <div className="finance-shell" onClick={navigate}>
+      <header className="topline">
+        <div>
+          <a className="brand" href="/financial">
+            <span className="brand-mark" aria-hidden="true">
+              P
+            </span>
+            Personal Hub
+          </a>
+          <a href={page === 'mail' ? '/financial' : '/financial?view=mail'}>
+            {page === 'mail' ? 'Tổng quan' : 'Thư tài chính'}
+          </a>
+        </div>
+      </header>
       {page === 'mail' && <Financial />}
       <Portfolio
         page={page}

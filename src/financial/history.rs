@@ -10,6 +10,8 @@ pub(super) struct Book {
     revision: i64,
     events: Vec<Value>,
     marks: Vec<Close>,
+    #[serde(default)]
+    goals: BTreeMap<String, String>,
 }
 #[derive(Serialize, Deserialize)]
 struct Close {
@@ -29,6 +31,10 @@ pub(super) async fn load(db: &SqlitePool) -> Result<Book> {
         sqlx::query_as("SELECT session,prices,vn_index FROM financial_closes ORDER BY session")
             .fetch_all(&mut *tx)
             .await?;
+    let goals: Option<String> =
+        sqlx::query_scalar("SELECT value FROM settings WHERE key='financial.goals'")
+            .fetch_optional(&mut *tx)
+            .await?;
     tx.commit().await?;
     let mut marks = Vec::new();
     for (session, prices, index) in rows {
@@ -40,6 +46,7 @@ pub(super) async fn load(db: &SqlitePool) -> Result<Book> {
     }
     Ok(Book {
         revision,
+        goals: serde_json::from_str(goals.as_deref().unwrap_or("{}"))?,
         events: serde_json::from_str(&json)?,
         marks,
     })
@@ -50,8 +57,8 @@ pub(super) async fn save(db: &SqlitePool, book: Book) -> Result<i64> {
         .with_timezone(&FixedOffset::east_opt(7 * 3600).unwrap())
         .date_naive();
     ensure!(
-        !book.events.is_empty() && book.events.iter().all(Value::is_object),
-        "Sổ giao dịch trống hoặc không hợp lệ."
+        book.events.iter().all(Value::is_object),
+        "Sổ giao dịch không hợp lệ."
     );
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let current: Option<i64> =
@@ -62,6 +69,21 @@ pub(super) async fn save(db: &SqlitePool, book: Book) -> Result<i64> {
         current.unwrap_or(0) == book.revision,
         "Sổ đã thay đổi ở tab khác. Tải lại trước khi lưu."
     );
+    if book.events.is_empty() {
+        let count: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(MAX(json_array_length(events)),0) FROM financial_investment_book",
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        ensure!(
+            count == 0 && book.marks.is_empty(),
+            "Không thể ghi đè sổ đã có bằng sổ trống."
+        );
+    }
+    if !book.goals.is_empty() {
+        sqlx::query("INSERT INTO settings VALUES('financial.goals',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+        .bind(serde_json::to_string(&book.goals)?).execute(&mut *tx).await?;
+    }
     let next = book.revision + 1;
     sqlx::query("INSERT INTO financial_investment_book VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,events=excluded.events")
  .bind(next).bind(serde_json::to_string(&book.events)?).execute(&mut *tx).await?;
@@ -94,6 +116,18 @@ pub(super) async fn save(db: &SqlitePool, book: Book) -> Result<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn goals_can_precede_investing() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let db = crate::infra::sqlite::open(dir.path()).await?;
+        let mut book = load(&db).await?;
+        book.goals.insert("spend".into(), "5000000".into());
+        save(&db, book).await?;
+        assert_eq!(load(&db).await?.goals["spend"], "5000000");
+        db.close().await;
+        Ok(())
+    }
+
     #[tokio::test]
     async fn history_is_atomic_and_revision_checked() -> Result<()> {
         let dir = tempfile::tempdir()?;

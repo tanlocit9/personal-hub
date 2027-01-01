@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { performance } from './performance.js'
 import { project } from './fire.js'
-import { Metrics } from './History.jsx'
 
 const pct = (n) =>
   (n * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + '%'
@@ -92,18 +91,6 @@ export function Scenarios({
       : null
   return (
     <div className="scenario">
-      <h3>Hiệu suất đã ghi nhận</h3>
-      <Metrics result={stats} />
-      {stats && stats.span < 365 && (
-        <label className="use-nav">
-          <input
-            type="checkbox"
-            checked={allowShort}
-            onChange={(e) => setAllowShort(e.target.checked)}
-          />
-          Thử mô phỏng bằng lợi suất quy năm từ kỳ ngắn
-        </label>
-      )}
       <h3>Tác động đến ngày đạt FIRE</h3>
       {alternative ? (
         <div className="impact">
@@ -121,103 +108,117 @@ export function Scenarios({
           đầu đã chốt.
         </p>
       )}
-      <h3>So sánh ba kịch bản</h3>
-      <p>
-        Cùng vốn và mức góp. Kịch bản hiệu suất giả định lợi suất quá khứ tiếp
-        diễn. Kịch bản giảm giá áp dụng cú giảm ngay đầu kỳ, hồi về mức giá danh
-        nghĩa ban đầu rồi trở lại lợi suất kế hoạch.
-      </p>
-      <div className="fire-fields">
-        <label>
-          Lợi suất dùng mô phỏng
-          <select value={metric} onChange={(e) => choose(e.target.value)}>
-            <option value="twr">TWR quy năm</option>
-            <option value="xirr">XIRR</option>
-          </select>
-        </label>
-        <label>
-          Mức giảm (%)
-          <input
-            type="number"
-            min="0"
-            max="99.99"
-            step="any"
-            value={shock}
-            onChange={(e) => drop(e.target.value)}
-          />
-        </label>
-        <label>
-          Hồi phục (tháng)
-          <input
-            type="number"
-            min="1"
-            max="960"
-            value={recovery}
-            onChange={(e) => months(e.target.value)}
-          />
-        </label>
-      </div>
-      <div className="compare-list">
-        {scenarios.map(({ label, note, color, result }) => (
-          <article key={label} style={{ borderTopColor: color }}>
-            <b style={{ color }}>{label}</b>
-            <p>{note}</p>
-            {result && (
-              <>
-                <strong>
-                  {result.eta < 0 ? 'Chưa đạt' : result.eta + ' tháng'}
-                </strong>
-                {result !== base && <p>{gap(base.eta, result.eta)}</p>}
-                {result.shortfall && <p>Thiếu vốn tháng {result.shortfall}</p>}
-              </>
-            )}
-          </article>
-        ))}
-      </div>
-      {stress && stress.eta >= 0 && stress.eta < base.eta && (
-        <p className="caption">
-          Kịch bản giảm đạt sớm hơn vì các khoản góp sau cú giảm cùng hưởng nhịp
-          phục hồi giả định. Thị trường thực tế có thể hồi chậm hơn hoặc tiếp
-          tục giảm.
-        </p>
-      )}
-      <svg
-        viewBox="0 0 600 200"
-        role="img"
-        aria-label="So sánh tài sản theo sức mua hiện tại, đường đứt là mục tiêu FIRE"
-      >
-        <line
-          x1="0"
-          x2="600"
-          y1={y(base.target)}
-          y2={y(base.target)}
-          stroke="#64748b"
-          strokeWidth="2"
-          strokeDasharray="7 5"
-        />
-        {scenarios.map(
-          ({ result, color, label }) =>
-            result && (
-              <polyline
-                key={label}
-                points={result.balances
-                  .map((v, m) => (600 * m) / (input.years * 12) + ',' + y(v))
-                  .join(' ')}
-                stroke={color}
-                strokeWidth="3"
-                fill="none"
-              />
-            ),
+      <details className="fold">
+        <summary>So sánh ba kịch bản FIRE</summary>{' '}
+        {stats && stats.span < 365 && (
+          <label className="use-nav">
+            <input
+              type="checkbox"
+              checked={allowShort}
+              onChange={(e) => setAllowShort(e.target.checked)}
+            />
+            Thử mô phỏng bằng lợi suất quy năm từ kỳ ngắn
+          </label>
         )}
-      </svg>
-      <div className="fire-axis">
-        <span>Hôm nay</span>
-        <span>Năm {input.years}</span>
-      </div>
-      <p className="caption">
-        Nét đứt là mục tiêu FIRE. Chênh lệch trong bảng phản ánh giả định tương
-        lai, tách riêng phần hiệu quả đã đạt.
-      </p>
+        <p>
+          Cùng vốn và mức góp. Kịch bản hiệu suất giả định lợi suất quá khứ tiếp
+          diễn. Kịch bản giảm giá áp dụng cú giảm ngay đầu kỳ, hồi về mức giá
+          danh nghĩa ban đầu rồi trở lại lợi suất kế hoạch.
+        </p>
+        <div className="fire-fields">
+          <label>
+            Lợi suất dùng mô phỏng
+            <select value={metric} onChange={(e) => choose(e.target.value)}>
+              <option value="twr">TWR quy năm</option>
+              <option value="xirr">XIRR</option>
+            </select>
+          </label>
+          <label>
+            Mức giảm (%)
+            <input
+              type="number"
+              min="0"
+              max="99.99"
+              step="any"
+              value={shock}
+              onChange={(e) => drop(e.target.value)}
+            />
+          </label>
+          <label>
+            Hồi phục (tháng)
+            <input
+              type="number"
+              min="1"
+              max="960"
+              value={recovery}
+              onChange={(e) => months(e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="compare-list">
+          {scenarios.map(({ label, note, color, result }) => (
+            <article key={label} style={{ borderTopColor: color }}>
+              <b style={{ color }}>{label}</b>
+              <p>{note}</p>
+              {result && (
+                <>
+                  <strong>
+                    {result.eta < 0 ? 'Chưa đạt' : result.eta + ' tháng'}
+                  </strong>
+                  {result !== base && <p>{gap(base.eta, result.eta)}</p>}
+                  {result.shortfall && (
+                    <p>Thiếu vốn tháng {result.shortfall}</p>
+                  )}
+                </>
+              )}
+            </article>
+          ))}
+        </div>
+        {stress && stress.eta >= 0 && stress.eta < base.eta && (
+          <p className="caption">
+            Kịch bản giảm đạt sớm hơn vì các khoản góp sau cú giảm cùng hưởng
+            nhịp phục hồi giả định. Thị trường thực tế có thể hồi chậm hơn hoặc
+            tiếp tục giảm.
+          </p>
+        )}
+        <svg
+          viewBox="0 0 600 200"
+          role="img"
+          aria-label="So sánh tài sản theo sức mua hiện tại, đường đứt là mục tiêu FIRE"
+        >
+          <line
+            x1="0"
+            x2="600"
+            y1={y(base.target)}
+            y2={y(base.target)}
+            stroke="#64748b"
+            strokeWidth="2"
+            strokeDasharray="7 5"
+          />
+          {scenarios.map(
+            ({ result, color, label }) =>
+              result && (
+                <polyline
+                  key={label}
+                  points={result.balances
+                    .map((v, m) => (600 * m) / (input.years * 12) + ',' + y(v))
+                    .join(' ')}
+                  stroke={color}
+                  strokeWidth="3"
+                  fill="none"
+                />
+              ),
+          )}
+        </svg>
+        <div className="fire-axis">
+          <span>Hôm nay</span>
+          <span>Năm {input.years}</span>
+        </div>
+        <p className="caption">
+          Nét đứt là mục tiêu FIRE. Chênh lệch trong bảng phản ánh giả định
+          tương lai, tách riêng phần hiệu quả đã đạt.
+        </p>
+      </details>{' '}
     </div>
   )
 }

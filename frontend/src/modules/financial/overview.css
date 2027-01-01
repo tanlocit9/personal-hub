@@ -14,24 +14,11 @@
   padding: clamp(16px, 2.4cqw, 28px);
   border-radius: 16px;
 }
-.overview .nav-card {
-  background: linear-gradient(125deg, #132e59, #1c51a7);
-  color: white;
-  display: flex;
-  flex-direction: column;
-}
-.overview .nav-card p,
-.overview .nav-card dt {
-  color: #dce8ff;
-}
 .overview strong {
   display: block;
   margin: 0.35rem 0;
   font-size: clamp(1.4rem, 3.2cqw, 2.15rem);
   letter-spacing: -0.03em;
-}
-.overview .nav-card strong {
-  font-size: clamp(1.75rem, 4.4cqw, 3rem);
 }
 .overview dl {
   margin: 12px 0 0;
@@ -56,13 +43,6 @@
   border-top: 1px solid var(--line);
   padding-top: 12px;
   margin-top: 8px;
-}
-.nav-card dl {
-  margin-top: auto;
-  padding-top: 18px;
-}
-.nav-card dl div {
-  border-top: 1px solid #ffffff3d;
 }
 .overview ul {
   list-style: none;
@@ -108,16 +88,7 @@
   font-size: 16px;
   color: inherit;
 }
-.overview footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 20px;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.overview :is(footer, p) a {
+.overview p a {
   color: var(--primary);
   font-weight: 650;
   text-decoration: underline;
@@ -140,22 +111,241 @@
     grid-column: 2/4;
   }
 }
-@media (max-width: 690px) {
-  .hub .sidebar nav {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .sidebar nav .module-link {
-    justify-content: center;
-    text-align: center;
-    padding: 5px 2px;
-  }
+.finance-shell {
+  min-height: 100dvh;
 }
-.sidebar .module-link[aria-current='page'] {
-  background: #304968;
-  box-shadow: inset 3px 0 #9bbffc;
+.topline {
+  background: #142640;
+  color: white;
 }
-.sidebar .module-link:not([aria-current]):hover {
-  background: #203049;
+.topline > div,
+.save-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 1100px);
+  margin: auto;
+  padding: 14px clamp(14px, 4vw, 52px);
+}
+.topline a:last-child {
+  font-size: 14px;
+  color: #ddeaff;
+}
+.save-banner {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex-wrap: wrap;
+  background: #e5efff;
+  border-bottom: 1px solid #b4caf2;
+}
+.save-banner button {
+  margin-left: auto;
+}
+.finance-shell .workspace {
+  max-width: 1100px;
+}
+.back-home {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: var(--primary);
+}
+.home-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.home-title h1 {
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  letter-spacing: -0.04em;
+}
+.home-title p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.headline-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.headline-grid summary,
+.investment {
+  padding: clamp(16px, 2.6cqw, 26px);
+  display: block;
+}
+.headline-grid summary,
+.breakdown summary,
+.portfolio summary {
+  cursor: pointer;
+}
+.headline-grid span,
+.fire-card p {
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+.headline-grid small,
+.breakdown summary span {
+  font-size: 14px;
+  color: var(--primary);
+  font-weight: 600;
+}
+.outside {
+  padding: 0 22px 18px;
+}
+.fire-card {
+  margin: 18px 0;
+  display: block;
+  padding: clamp(18px, 3.3cqw, 36px);
+  background: linear-gradient(118deg, #142c53, #1b4789);
+  border-radius: 18px;
+  color: #dbe9fc;
+}
+.fire-title,
+.fire-amount,
+.breakdown summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.fire-title h2 {
+  font-size: 1.25rem;
+  color: white;
+}
+.fire-title span {
+  font-size: 14px;
+}
+.fire-amount {
+  align-items: end;
+  margin-top: 24px;
+}
+.fire-amount strong,
+.fire-amount b {
+  font-size: clamp(1.5rem, 4.6cqw, 2.65rem);
+  line-height: 1.2;
+  margin: 0.35rem 0;
+  letter-spacing: -0.04em;
+  color: white;
+}
+.fire-amount b {
+  color: #81e3cf;
+}
+.track {
+  height: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff36;
+  margin: 13px 0 24px;
+}
+.track div {
+  height: 100%;
+  background: #81e3cf;
+  border-radius: 10px;
+}
+.fire-values,
+.goal-line {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.fire-values strong {
+  font-size: clamp(1rem, 2.1cqw, 1.35rem);
+  color: white;
+  margin: 2px 0 0;
+}
+.fire-card p {
+  border-top: 1px solid #ffffff30;
+  padding-top: 14px;
+  margin-top: 20px;
+  color: #d7e8ff;
+  font-size: 14px;
+}
+.breakdown summary {
+  font-weight: 650;
+  padding: 18px 22px;
+}
+.breakdown summary:after {
+  content: '＋';
+}
+.breakdown[open] summary:after {
+  content: '−';
+}
+.breakdown .summary-grid {
+  padding: 12px;
+}
+.goal-line b {
+  display: block;
+  color: var(--primary);
+  font-size: 1.2rem;
+}
+.portfolio .fold {
+  margin: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.fold summary {
+  padding-top: 16px;
+  font-weight: 650;
+  color: var(--primary);
+}
+.fold[open] summary {
+  margin-bottom: 12px;
+}
+@container (max-width:650px) {
+  .home-title {
+    gap: 2px;
+    margin-bottom: 14px;
+  }
+  .headline-grid {
+    gap: 9px;
+  }
+  .headline-grid:has(details[open]) {
+    grid-template-columns: 1fr;
+  }
+  .headline-grid summary,
+  .investment {
+    padding: 13px 10px;
+  }
+  .headline-grid strong {
+    font-size: clamp(0.93rem, 4.1cqw, 1.3rem);
+  }
+  .headline-grid :is(span, small) {
+    font-size: 13px;
+  }
+  .fire-values,
+  .goal-line {
+    grid-template-columns: 1fr;
+  }
+  .fire-values > div,
+  .goal-line span {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.88rem;
+  }
+  .fire-amount {
+    margin-top: 16px;
+  }
+  .fire-amount strong,
+  .fire-amount b {
+    font-size: clamp(1.18rem, 6cqw, 1.6rem);
+  }
+  .breakdown summary {
+    display: block;
+    padding: 14px;
+  }
+  .breakdown summary span {
+    display: block;
+    margin-top: 4px;
+  }
+  .breakdown summary:after {
+    display: none;
+  }
 }
