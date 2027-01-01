@@ -1,0 +1,61 @@
+.portfolio {
+  padding: clamp(1rem, 3vw, 3rem);
+  min-width: 0;
+  line-height: 1.6;
+}
+.portfolio section,
+.portfolio .balances > div {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-top: 1rem;
+  overflow: auto;
+}
+.portfolio .balances,
+.portfolio form {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.portfolio .balances > div {
+  flex: 1 1 145px;
+}
+.portfolio strong {
+  display: block;
+  font-size: 1.35rem;
+}
+.portfolio :is(input, select, button) {
+  display: block;
+  border-radius: 6px;
+  border: 1px solid #8293ab;
+  padding: 0.6rem;
+  font: inherit;
+  max-width: 100%;
+}
+.portfolio button {
+  background: var(--primary);
+  color: white;
+  cursor: pointer;
+}
+.portfolio table {
+  width: 100%;
+  white-space: nowrap;
+}
+.portfolio :is(td, th) {
+  padding: 0.5rem;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.portfolio label {
+  display: block;
+  margin-top: 0.6rem;
+}
+.portfolio a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.portfolio [role='alert'] {
+  color: #a02520;
+}
