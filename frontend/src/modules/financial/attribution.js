@@ -146,37 +146,65 @@ export function forecastAt(input, result, months) {
   const balance = Math.round(result.balances[months])
   const saved =
     input.monthly * months + input.release * Math.max(0, months - input.after)
+  const reduction = input.debt ? input.debt - result.liabilities[months] : 0
   return {
     balance,
     saved,
-    growth: balance - input.capital - saved,
+    ...(input.debt
+      ? {
+          principal: Math.round(result.principal[months]),
+          interest: Math.round(result.interest[months]),
+          outstanding: Math.round(result.liabilities[months]),
+          debtDiscount: Math.round(reduction - result.principal[months]),
+        }
+      : {}),
+    growth: balance - input.capital - saved - Math.round(reduction),
     progress: balance / result.target,
   }
 }
 
-// Replay today's savings plan from the first dated balance. Each complete
-// calendar month adds one inflation-indexed payment on its anniversary.
-export function plannedBalance(input, initial, start, end) {
-  if (initial == null || initial < 0) return null
-  const origin = new Date(start)
-  const yearsTo = (day) => (Date.parse(day) - origin.getTime()) / 31536000000
-  const factor = (day) => (1 + input.rate / 100) ** yearsTo(day)
-  let principal = initial
-  for (let m = 1; m <= 1200; m++) {
+// Compare plan and observed wealth in the purchasing power of the first close.
+export function purchasingPower(amount, start, end, inflation) {
+  if (amount == null || !Number.isFinite(inflation) || inflation < 0)
+    return null
+  const value =
+    amount /
+    (1 + inflation / 100) **
+      ((Date.parse(end) - Date.parse(start)) / 31536000000)
+  return Number.isSafeInteger(Math.round(value)) ? Math.round(value) : null
+}
+export function plannedBalance(input, initial, start, end, initialDebt = 0) {
+  if (initial == null || initial < 0 || start > end) return null
+  const first = new Date(start),
+    last = new Date(end)
+  let months =
+    (last.getUTCFullYear() - first.getUTCFullYear()) * 12 +
+    last.getUTCMonth() -
+    first.getUTCMonth()
+  const anniversary = (m) => {
     const date = new Date(
-      Date.UTC(origin.getUTCFullYear(), origin.getUTCMonth() + m + 1, 0),
+      Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + m + 1, 0),
     )
-    date.setUTCDate(Math.min(date.getUTCDate(), origin.getUTCDate()))
-    const day = date.toISOString().slice(0, 10)
-    if (day > end) {
-      const value = Math.round(principal * factor(end))
-      return Number.isSafeInteger(value) && value >= 0 ? value : null
-    }
-    principal +=
-      ((input.monthly + (m > input.after ? input.release : 0)) *
-        (1 + input.inflation / 100) ** (m / 12)) /
-      factor(day)
-    if (principal < 0) return null
+    date.setUTCDate(Math.min(first.getUTCDate(), date.getUTCDate()))
+    return date
   }
-  return null
+  if (anniversary(months) > last) months--
+  if (months < 0 || months > 960) return null
+  try {
+    const result = project({
+      ...input,
+      capital: initial,
+      debt: initialDebt,
+      years: Math.max(1, Math.ceil(months / 12)),
+    })
+    const days = (last - anniversary(months)) / 86400000
+    const debt = result.liabilities[months]
+    const assets = result.balances[months] + debt
+    const value =
+      (assets * (1 + input.rate / 100) ** (days / 365) - debt) /
+      (1 + input.inflation / 100) ** (days / 365)
+    return Number.isSafeInteger(Math.round(value)) ? Math.round(value) : null
+  } catch {
+    return null
+  }
 }

@@ -1,3 +1,11 @@
+import {
+  currentClose,
+  importClose,
+  mergeCloses,
+  transfer,
+  settlement,
+} from './reconcile.js'
+import { AllocationPlan } from './Planning.jsx'
 import { Help } from './Help.jsx'
 import { Dialog } from './Dialog.jsx'
 import React, { useState, useEffect, useMemo } from 'react'
@@ -6,7 +14,7 @@ import './portfolio.css'
 import { Fire } from './Fire.jsx'
 import { Daily } from './Daily.jsx'
 import { History } from './History.jsx'
-import { historyRows, quotes } from './performance.js'
+import { historyRows } from './performance.js'
 import { request } from './request.js'
 import { capitalBreakdown, allocationDefaults } from './fireCapital.js'
 import { defaults, goalState } from './goals.js'
@@ -31,10 +39,11 @@ export function Portfolio({ page, tab }) {
   const [useNav, toggle] = useState(true)
   const [external, setExternal] = useState({ bank: '', other: '', debt: '' })
   const [events, setEvents] = useState([])
-  const [snapshot, setSnapshot] = useState(null)
   const [kind, setKind] = useState('deposit')
   const [error, setError] = useState('')
   const [marks, setMarks] = useState([])
+  const snapshot = currentClose(events, marks)
+  const [notice, notify] = useState('')
   const [db, setDb] = useState(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -56,10 +65,8 @@ export function Portfolio({ page, tab }) {
       return { rows: [], invalid: e.message }
     }
   }, [events, marks])
-  function loadMarks(next, book = events) {
+  function loadMarks(next) {
     setMarks(next)
-    const last = next.at(-1)
-    setSnapshot(last && last.session >= book.at(-1)?.day ? quotes(last) : null)
     setDirty(true)
   }
   useEffect(() => {
@@ -85,7 +92,7 @@ export function Portfolio({ page, tab }) {
         setValues({ ...defaults(), ...stored })
         toggle(mode !== 'simulation')
         setEvents(book.events)
-        loadMarks(book.marks, book.events)
+        loadMarks(book.marks)
         setDirty(false)
         setDb({ csrf, revision: book.revision })
       })
@@ -132,12 +139,27 @@ export function Portfolio({ page, tab }) {
     snapshot,
     today(),
   )
-  function update(next, prices = null) {
+  const funds = settlement(events, today(), cash)
+  function setBalances(next) {
+    setExternal(next)
+    setValues((old) => ({ ...old, balanceDay: today() }))
+    setDirty(true)
+  }
+  function update(next, linked, undo = false) {
     try {
-      valueLedger(next, prices, today())
-      if (next !== events) setDirty(true)
+      valueLedger(next, null, today())
+      if (linked?.source === 'bank') {
+        const balances = transfer(
+          external,
+          linked,
+          rules.includeBank === 'yes' ? rules.reserve : 0,
+          undo,
+        )
+        setBalances(balances)
+      }
+      setDirty(true)
       setEvents(next)
-      setSnapshot(prices)
+      notify('')
       setError('')
       return true
     } catch (e) {
@@ -157,7 +179,21 @@ export function Portfolio({ page, tab }) {
       qty: Number(data.qty || 0),
       fee: Number(data.fee || 0),
     }
-    if (update([...events, event])) {
+    if (data.source === 'bank') event.source = 'bank'
+    if (
+      kind === 'withdraw' &&
+      event.amount > settlement(events, event.day, cash).available
+    ) {
+      setError('Tiền bán TCBS còn chờ thanh toán. Kiểm tra tiền có thể rút.')
+      return
+    }
+    if (
+      trade &&
+      event.amount < 1000 &&
+      !window.confirm('Giá dưới 1.000 VND/cổ phiếu. Xác nhận đơn vị VND?')
+    )
+      return
+    if (update([...events, event], event)) {
       form.elements.namedItem('amount').value = ''
       form.closest('dialog').close()
     }
@@ -166,6 +202,8 @@ export function Portfolio({ page, tab }) {
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
+    setError('')
+    notify('')
     try {
       const data = JSON.parse(await file.text())
       if (ledger) {
@@ -185,18 +223,64 @@ export function Portfolio({ page, tab }) {
           !events.length ||
           window.confirm('Thay sổ và bỏ các phiên giá của sổ cũ?')
         ) {
-          if (update(data)) setMarks([])
+          // A standalone ledger never changes current bank balances.
+          if (
+            update(
+              data.map((row) =>
+                row.source === 'bank' ? { ...row, source: 'import' } : row,
+              ),
+            )
+          ) {
+            setMarks([])
+            notify(
+              'Đã mở sổ. Kiểm tra lại số dư ngân hàng và nạp giá trước khi lưu.',
+            )
+          }
         }
       } else {
-        if (!data) throw Error()
-        update(events, data)
+        const mark = importClose(data, today(), marks.at(-1), (msg) =>
+          window.confirm(msg),
+        )
+        const next = mergeCloses(events, marks, [mark], today(), (msg) =>
+          window.confirm(msg),
+        )
+        if (!next) return
+        const preview = historyRows(events, [mark], today())[0]
+        const historical =
+          mark.session < next.at(-1).session ||
+          mark.session < events.at(-1)?.day
+        if (
+          !window.confirm(
+            (historical ? 'Bổ sung lịch sử' : 'Chốt NAV') +
+              ' ngày ' +
+              mark.session +
+              ' · ' +
+              money(preview.nav) +
+              ' đ?',
+          )
+        )
+          return
+        loadMarks(next)
+        notify(
+          (historical
+            ? 'Đã bổ sung lịch sử. Giữ phiên hiện tại.'
+            : 'Đã chốt NAV ' + mark.session + '.') +
+            ' Bấm Lưu thay đổi để giữ phiên.',
+        )
       }
-    } catch {
-      setError('Không đọc được tệp JSON.')
+    } catch (e) {
+      setError(
+        e instanceof SyntaxError
+          ? 'Không đọc được tệp JSON.'
+          : e.message || 'Sổ hoặc tệp giá không hợp lệ.',
+      )
     }
   }
   const basis = capitalBreakdown(nav, external, rules)
-  const goal = { ...goalState(values, useNav, basis.eligible), basis }
+  const goal = {
+    ...goalState(values, useNav, basis.eligible, basis.debt),
+    basis,
+  }
   const isFire = page === 'fire'
   function change(fn) {
     return (value) => {
@@ -260,7 +344,7 @@ export function Portfolio({ page, tab }) {
             goal={goal}
             history={history.rows}
             values={values}
-            setExternal={change(setExternal)}
+            setExternal={setBalances}
           />
         )}
         <main
@@ -298,11 +382,13 @@ export function Portfolio({ page, tab }) {
                   </div>
                 ))}
               </div>
-              {snapshot && marks.at(-1)?.prices !== snapshot.prices && (
-                <a className="back-home" href="/financial?view=portfolio#perf">
-                  Giá tạm · Chốt NAV trong Hiệu suất →
-                </a>
+              {funds.pending.length > 0 && (
+                <p role="status">
+                  Tiền bán TCBS chờ về {money(funds.receivable)} đ · Có thể rút
+                  ước tính {money(Math.max(0, funds.available))} đ
+                </p>
               )}
+              {notice && <p role="status">{notice}</p>}
               {error && <p role="alert">{error}</p>}
             </>
           )}
@@ -353,6 +439,29 @@ export function Portfolio({ page, tab }) {
                           ))}
                         </select>
                       </label>
+                      {['deposit', 'withdraw'].includes(kind) && (
+                        <label>
+                          Đối ứng
+                          <select
+                            key={kind}
+                            name="source"
+                            required
+                            defaultValue=""
+                          >
+                            <option value="" disabled>
+                              Chọn nguồn tiền
+                            </option>
+                            <option value="bank">
+                              {kind === 'deposit'
+                                ? 'Từ ngân hàng · giảm số dư'
+                                : 'Về ngân hàng · tăng số dư'}
+                            </option>
+                            <option value="external">
+                              Tiền ngoài sổ hoặc đã cập nhật số dư
+                            </option>
+                          </select>
+                        </label>
+                      )}
                       {(trade || kind === 'dividend') && (
                         <label>
                           Mã
@@ -393,13 +502,14 @@ export function Portfolio({ page, tab }) {
                   <Dialog title="Quản lý sổ và giá" trigger="Sổ và giá Omni">
                     {error && <p role="alert">{error}</p>}
                     <label>
-                      Nạp giá Omni (.json)
+                      Nạp giá Omni và chốt NAV (.json)
                       <input
                         type="file"
                         accept=".json"
                         onChange={(e) => read(e, false)}
                       />
                     </label>
+                    {notice && <p role="status">{notice}</p>}
                     <div className="ledger-actions">
                       <a
                         className="button secondary"
@@ -424,7 +534,8 @@ export function Portfolio({ page, tab }) {
                         disabled={!events.length}
                         onClick={() => {
                           const id = events.at(-1)?.messageId
-                          if (!id) update(events.slice(0, -1))
+                          if (!id)
+                            update(events.slice(0, -1), events.at(-1), true)
                           else if (
                             window.confirm(
                               'Hoàn tác toàn bộ báo cáo TCBS cuối cùng?',
@@ -456,6 +567,14 @@ export function Portfolio({ page, tab }) {
                   </>
                 ) : (
                   <>
+                    <AllocationPlan
+                      values={values}
+                      set={change(setValues)}
+                      rows={rows}
+                      nav={nav}
+                      prices={snapshot?.prices}
+                      cash={funds.available}
+                    />
                     <Allocation
                       events={events}
                       ledger={{ rows, nav, cash, realized, income }}
@@ -464,7 +583,8 @@ export function Portfolio({ page, tab }) {
                     <section>
                       <h2>Vị thế · {snapshot?.session ?? 'Chưa nạp giá'}</h2>
                       <p>
-                        Thiếu giá sẽ ẩn NAV. Nạp lại tệp giá sau khi sửa sổ.
+                        Thiếu giá sẽ ẩn NAV. Chốt giá cùng ngày hoặc sau giao
+                        dịch gần nhất.
                       </p>
                       {!rows.length ? (
                         <p>Chưa có vị thế mở.</p>
@@ -540,7 +660,9 @@ export function Portfolio({ page, tab }) {
                         {events.map((r, i) => (
                           <li key={i}>
                             {r.day} · {r.source === 'tcbs' ? 'TCBS · ' : ''}
-                            {labels[r.kind]} {r.symbol}{' '}
+                            {labels[r.kind]}{' '}
+                            {r.source === 'bank' ? '· chuyển nội bộ ' : ''}
+                            {r.symbol}{' '}
                             {['buy', 'sell'].includes(r.kind)
                               ? r.qty +
                                 ' × ' +

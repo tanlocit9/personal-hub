@@ -10,6 +10,13 @@ import { createPortal } from 'react-dom'
 import './help.css'
 
 const terms = {
+  DCA: 'Dollar-Cost Averaging là cách đầu tư định kỳ theo ngân sách. Số cổ phiếu ước tính ở đây được làm tròn xuống theo lô 100.',
+  'Gốc đã trả':
+    'Phần tiền trả nợ làm giảm dư nợ, tính theo sức mua hôm nay. Khoản này làm tăng tài sản ròng.',
+  'Lãi đã trả':
+    'Chi phí lãi vay ước tính theo dư nợ giảm dần. Mức góp đã trừ phần này.',
+  'Giảm nợ do lạm phát':
+    'Chênh lệch do quy đổi dư nợ danh nghĩa về sức mua hôm nay.',
   NAV: 'Net Asset Value là giá trị tài sản ròng của danh mục. Ở đây NAV gồm tiền mặt trong sổ và giá trị cổ phiếu theo giá đã nạp. Tiền ngân hàng được theo dõi riêng.',
   FIRE: 'Financial Independence, Retire Early là độc lập tài chính và nghỉ hưu sớm. Vốn mục tiêu bằng chi tiêu một năm chia cho tỷ lệ rút hằng năm.',
   'TCBS Daily':
@@ -37,7 +44,7 @@ const terms = {
   'Góp ròng':
     'Tổng tiền dự kiến góp trừ tiền rút trong khoảng dự báo, theo sức mua hôm nay.',
   'Tăng trưởng thực':
-    'Vốn dự báo cuối kỳ trừ vốn ban đầu và góp ròng, sau khi điều chỉnh theo lạm phát.',
+    'Lãi lỗ trên tài sản theo sức mua hôm nay, sau khi loại vốn góp và phần thay đổi do giảm nợ.',
   'Tỷ lệ rút':
     'Tỷ lệ vốn dự kiến rút mỗi năm để chi tiêu. Với mức rút 3%, chi 120 triệu đồng mỗi năm cần 4 tỷ đồng vốn.',
   'Lợi suất danh nghĩa':

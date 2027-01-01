@@ -80,7 +80,8 @@ export function Daily({ events, update }) {
       <p>
         Đọc PDF từ Gmail đã kết nối trong Tài chính. Đối chiếu từng báo cáo
         trước khi ghi sổ, bắt đầu từ ngày cũ nhất. Tiền hạch toán theo ngày
-        khớp, chưa xét tiền chờ về.
+        khớp. Tiền bán chưa thanh toán hiển thị riêng và được loại khỏi số tiền
+        có thể rút ước tính.
       </p>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
@@ -171,6 +172,7 @@ export function Daily({ events, update }) {
       {rows && (
         <>
           <Trades rows={rows} />
+          <p role="status">{reconcileStatus(events, rows)}</p>
           <button
             className="button primary"
             disabled={busy || events.some((e) => e.messageId === selected)}
@@ -197,11 +199,43 @@ export function Daily({ events, update }) {
   )
 }
 
+function reconcileStatus(events, rows) {
+  const booked = events.filter((e) => e.messageId === rows[0].messageId)
+  if (!booked.length)
+    return 'Chưa ghi · Kiểm tra ngày, phí và tiền thanh toán trước khi ghi sổ.'
+  const ok =
+    booked.length === rows.length &&
+    rows.every((r) =>
+      booked.some((e) =>
+        [
+          'line',
+          'day',
+          'kind',
+          'symbol',
+          'amount',
+          'qty',
+          'settlement',
+          'fee',
+          'net',
+        ].every((k) => r[k] === e[k]),
+      ),
+    )
+  return ok
+    ? 'Đã đối chiếu khớp với sổ.'
+    : 'Lệnh trong sổ khác báo cáo. Kiểm tra trước khi tiếp tục.'
+}
 function Trades({ rows }) {
   return (
     <>
       {' '}
       <h3>Giao dịch ngày {rows[0].day}</h3>
+      <p>
+        {rows.length} lệnh · Tiền ròng{' '}
+        {money(
+          rows.reduce((n, r) => n + (r.kind === 'buy' ? -r.net : r.net), 0),
+        )}{' '}
+        đ · Phí và thuế {money(rows.reduce((n, r) => n + r.fee, 0))} đ
+      </p>
       {rows.map((r) => (
         <article key={r.line}>
           <b>

@@ -52,7 +52,8 @@ function xirr(start, flows, end) {
 }
 
 export function performance(events, rows) {
-  if (rows.length < 2 || !rows[0].nav) return null
+  if (rows.length < 2 || !Number.isSafeInteger(rows[0].nav) || rows[0].nav < 0)
+    return null
   const start = rows[0],
     end = rows.at(-1),
     span = days(start.day, end.day)

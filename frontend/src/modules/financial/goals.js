@@ -8,19 +8,23 @@ export const fields = {
   rate: ['Lợi suất danh nghĩa ròng (%)', 8.15],
   inflation: ['Lạm phát năm (%)', 3],
   release: ['Góp thêm sau hết nợ (đ/tháng)', 0],
+  debtRate: ['Lãi vay danh nghĩa (%/năm)', 0],
   after: ['Số tháng còn trả nợ', 0],
   years: ['Kỳ dự phóng (năm)', 30],
 }
 export const defaults = () =>
   Object.fromEntries(Object.entries(fields).map(([k, [, n]]) => [k, String(n)]))
-export function goalState(values, useNav, nav) {
+export function goalState(values, useNav, nav, debt = 0) {
   const input = Object.fromEntries(
     Object.keys(fields).map((k) => [
       k,
       values[k] === '' ? NaN : Number(values[k]),
     ]),
   )
-  if (useNav) input.capital = nav
+  if (useNav) {
+    input.capital = nav
+    input.debt = debt ?? 0
+  }
   const { spend, withdrawal, capital } = input
   const target =
     Number.isSafeInteger(spend) &&

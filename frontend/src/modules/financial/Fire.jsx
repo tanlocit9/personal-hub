@@ -1,3 +1,4 @@
+import { Budget, Risk } from './Planning.jsx'
 import { Help } from './Help.jsx'
 import { Dialog } from './Dialog.jsx'
 import { Forecast } from './Forecast.jsx'
@@ -93,7 +94,9 @@ export function Fire({
           <p>
             Giả định minh họa theo sức mua hôm nay. Loại quỹ dự phòng và vốn
             giao dịch ngắn hạn, trừ nợ một lần. Các khoản góp tăng theo lạm
-            phát. Nhập số âm nếu phải rút vốn.
+            phát. Nhập số âm nếu phải rút vốn. Với dư nợ thực, mô hình trả gốc
+            đều mỗi tháng, lãi trên dư nợ giảm dần. Mức góp đã trừ cả gốc và
+            lãi. Nhập lãi vay để xem chi phí, điền 0 nếu không tính lãi.
           </p>
           <label className="use-nav">
             <input
@@ -137,6 +140,7 @@ export function Fire({
       <a className="shortcut" href="/financial?view=portfolio#perf">
         Hiệu suất đầu tư →
       </a>
+      <Budget values={values} set={set} />
       <Contribution
         values={values}
         set={set}
@@ -151,6 +155,7 @@ export function Fire({
       ) : (
         <>
           <Forecast goal={goal} />
+          <Risk input={input} />
           <Scenarios
             events={events}
             rows={history}

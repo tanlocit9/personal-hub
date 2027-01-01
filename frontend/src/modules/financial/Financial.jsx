@@ -1,3 +1,4 @@
+import { Upcoming } from './Upcoming.jsx'
 import { Dialog } from './Dialog.jsx'
 import { MailTrades } from './Daily.jsx'
 import { useEffect, useRef, useState } from 'react'
@@ -220,6 +221,7 @@ export function Financial() {
 {notice && <p role="status">{notice}</p>}
  {(actionError || view?.config_error) && <p role="alert">{actionError || view.config_error}</p>}
  </Dialog></header>
+      <Upcoming revision={revision} />
       {notice && <p className="notice" role="status">{notice}</p>}
       {(actionError || view?.config_error) && <p className="error" role="alert">{actionError || view.config_error}</p>}
 

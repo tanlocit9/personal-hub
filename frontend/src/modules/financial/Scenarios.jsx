@@ -40,8 +40,8 @@ export function Scenarios({
   const enough = stats && (stats.span >= 365 || allowShort)
   const marketShare = manual
     ? 1
-    : measured && input.capital > 0
-      ? Math.min(1, nav / input.capital)
+    : measured && input.capital + (input.debt ?? 0) > 0
+      ? Math.min(1, nav / (input.capital + (input.debt ?? 0)))
       : 0
   const real =
     measured && marketShare > 0 && enough && rate != null
@@ -105,10 +105,10 @@ export function Scenarios({
           </label>
         )}
         <p>
-          Phần đầu tư chiếm {pct(marketShare)} vốn ròng trong mô phỏng, tối đa
-          100%. Phân bổ khoản góp mới theo tỷ lệ này. Chỉ phần đầu tư chịu biến
-          động hoặc áp dụng lợi suất quá khứ. Phần còn lại dùng lợi suất kế
-          hoạch.
+          Phần đầu tư chiếm {pct(marketShare)} tài sản trước khi trừ nợ trong mô
+          phỏng, tối đa 100%. Phân bổ khoản góp mới theo tỷ lệ này. Chỉ phần đầu
+          tư chịu biến động hoặc áp dụng lợi suất quá khứ. Phần còn lại dùng lợi
+          suất kế hoạch.
         </p>
         <div className="fire-fields">
           <div>

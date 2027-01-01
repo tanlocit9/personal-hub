@@ -1,0 +1,27 @@
+name: Financial Hub
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  financial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: node --test src/modules/financial/*.test.js
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo build --locked

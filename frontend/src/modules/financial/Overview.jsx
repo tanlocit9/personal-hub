@@ -40,6 +40,15 @@ export function Overview({
       <header className="home-title">
         <h1>Tổng quan tài chính</h1>
         <p>{status}</p>
+        {values.balanceDay && (
+          <small>Số dư ngoài sổ cập nhật {values.balanceDay}</small>
+        )}
+        {session && values.balanceDay && session !== values.balanceDay && (
+          <p role="status">
+            Ngày giá và ngày cập nhật số dư khác nhau. Kiểm tra trước khi so
+            sánh.
+          </p>
+        )}
       </header>
       <div className="headline-grid">
         <Dialog
@@ -69,8 +78,14 @@ export function Overview({
               <label key={k}>
                 {label} (đ)
                 <input
-                  type={editing === k ? 'number' : 'text'}
-                  onFocus={() => edit(k)}
+                  type="text"
+                  onFocus={(e) => {
+                    const field = e.currentTarget
+                    edit(k)
+                    requestAnimationFrame(() => {
+                      if (document.activeElement === field) field.select()
+                    })
+                  }}
                   onBlur={() => edit(null)}
                   inputMode="numeric"
                   min="0"
@@ -82,6 +97,7 @@ export function Overview({
                       : Number(external[k]).toLocaleString('vi-VN')
                   }
                   onChange={(e) =>
+                    /^\d*$/.test(e.target.value) &&
                     setExternal({ ...external, [k]: e.target.value })
                   }
                 />
@@ -91,8 +107,8 @@ export function Overview({
               (v) => v !== '' && (!Number.isSafeInteger(+v) || +v < 0),
             ) && <p role="alert">Nhập số nguyên không âm.</p>}
             <p className="caption">
-              Khi chuyển tiền vào danh mục, giảm số dư ngân hàng tương ứng.
-              Không cộng lại tiền lương đã vào ngân hàng. Kiểm tra{' '}
+              Chọn chuyển nội bộ khi ghi giao dịch để cập nhật đồng thời số dư
+              ngân hàng. Không cộng lại tiền lương đã vào ngân hàng. Kiểm tra{' '}
               <a href="/financial?view=mail">sao kê thẻ</a> trước khi điền dư
               nợ.
             </p>

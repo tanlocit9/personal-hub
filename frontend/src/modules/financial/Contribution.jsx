@@ -57,7 +57,7 @@ export function Contribution({
           <a className="shortcut" href="/financial?view=portfolio#perf">
             Chốt ít nhất hai phiên NAV
           </a>
-          , bắt đầu với số dư dương và đặt mục tiêu hợp lệ để so sánh.
+          , đặt mục tiêu hợp lệ để so sánh.
         </p>
       ) : (
         <>

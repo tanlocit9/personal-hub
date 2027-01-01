@@ -1,3 +1,4 @@
+import { purchasingPower } from './attribution.js'
 import { Dialog } from './Dialog.jsx'
 import { useState, useRef, useEffect } from 'react'
 import { breakdown, historicBalance, plannedBalance } from './attribution.js'
@@ -73,9 +74,25 @@ export function Trend({ periods, goal, values, rules, select }) {
   const initial = first.parts?.initial
   const series = data.map((p) => {
     const plan = goal.result
-      ? plannedBalance(goal.input, initial, first.start, p.end)
+      ? plannedBalance(
+          goal.input,
+          initial,
+          first.start,
+          p.end,
+          Number(values[first.start + '.debt'] ?? 0),
+        )
       : null
-    return { ...p, plan, stack: [p.profit, p.parts?.cash, p.parts?.other] }
+    return {
+      ...p,
+      plan,
+      observed: purchasingPower(
+        p.parts?.final,
+        first.start,
+        p.end,
+        goal.input.inflation,
+      ),
+      stack: [p.profit, p.parts?.cash, p.parts?.other],
+    }
   })
   const container = useRef(null)
   const [size, resize] = useState(0)
@@ -102,7 +119,7 @@ export function Trend({ periods, goal, values, rules, select }) {
   const x = (i) => ((i + 0.5) * width) / series.length
   const peak = Math.max(
     1,
-    ...series.flatMap((p) => [Math.abs(p.parts?.final ?? 0), p.plan ?? 0]),
+    ...series.flatMap((p) => [Math.abs(p.observed ?? 0), p.plan ?? 0]),
   )
   const y = (v) => 47 - (37 * v) / peak
   const hasData = series.some((p) => p.parts)
@@ -167,7 +184,8 @@ export function Trend({ periods, goal, values, rules, select }) {
             <b style={{ color: colors[0] }}>● Tiến độ thực tế</b>　
             <b style={{ color: colors[1] }}>● Kế hoạch</b> theo mục tiêu hiện
             tại. Mô phỏng từ vốn đầu kỳ đầu tiên với mức góp và lợi suất hiện
-            tại, điều chỉnh tiền góp theo lạm phát.
+            tại, quy cả hai đường về sức mua đầu kỳ. Số tiền trong bảng là giá
+            trị danh nghĩa.
           </p>
           <div style={{ overflowX: 'auto' }}>
             <svg
@@ -176,35 +194,33 @@ export function Trend({ periods, goal, values, rules, select }) {
               role="img"
               aria-label="Tiến độ FIRE thực tế và kế hoạch"
             >
-              {[
-                series.map((p) => p.parts?.final),
-                series.map((p) => p.plan),
-              ].map((line, k) =>
-                line.map((v, i) =>
-                  v == null ? null : (
-                    <g key={k + '-' + i} fill={colors[k]}>
-                      {line[i - 1] != null && (
-                        <line
-                          stroke={colors[k]}
-                          strokeWidth="2"
-                          x1={x(i - 1)}
-                          y1={y(line[i - 1])}
-                          x2={x(i)}
-                          y2={y(v)}
-                        />
-                      )}
-                      <circle cx={x(i)} cy={y(v)} r="4" />
-                      <text
-                        x={x(i)}
-                        y={k ? 121 : 104}
-                        fontSize="12"
-                        textAnchor="middle"
-                      >
-                        {percentage(v / goal.target)}
-                      </text>
-                    </g>
+              {[series.map((p) => p.observed), series.map((p) => p.plan)].map(
+                (line, k) =>
+                  line.map((v, i) =>
+                    v == null ? null : (
+                      <g key={k + '-' + i} fill={colors[k]}>
+                        {line[i - 1] != null && (
+                          <line
+                            stroke={colors[k]}
+                            strokeWidth="2"
+                            x1={x(i - 1)}
+                            y1={y(line[i - 1])}
+                            x2={x(i)}
+                            y2={y(v)}
+                          />
+                        )}
+                        <circle cx={x(i)} cy={y(v)} r="4" />
+                        <text
+                          x={x(i)}
+                          y={k ? 121 : 104}
+                          fontSize="12"
+                          textAnchor="middle"
+                        >
+                          {percentage(v / goal.target)}
+                        </text>
+                      </g>
+                    ),
                   ),
-                ),
               )}
               {series.map((p, i) => (
                 <text

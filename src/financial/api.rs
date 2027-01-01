@@ -24,6 +24,7 @@ pub(super) fn router(app: Financial, origin: String) -> Router {
     Router::new()
         .route("/api/financial/history", get(history).post(save_history))
         .route("/api/financial/mail", get(mail))
+        .route("/api/financial/due", get(due))
         .route("/api/financial/mail/{id}", get(mail_detail))
         .route("/api/financial/tcbs/{id}", post(tcbs_report))
         .route("/api/financial/mail/sync", post(sync))
@@ -66,6 +67,18 @@ async fn save_history(
         return error(StatusCode::FORBIDDEN, "Reload the page and try again");
     }
     respond(super::history::save(&web.app.db, book).await)
+}
+
+async fn due(State(web): State<Web>) -> Response {
+    let today = chrono::Utc::now()
+        .with_timezone(&chrono::FixedOffset::east_opt(7 * 3600).unwrap())
+        .date_naive();
+    let mut response = respond(super::extraction::upcoming(&web.app.db, today).await);
+    response.headers_mut().insert(
+        "cache-control",
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    response
 }
 
 async fn mail(State(web): State<Web>, Query(query): Query<MailQuery>) -> Response {

@@ -47,6 +47,14 @@ export function Forecast({ goal }) {
             {Object.entries({
               'Vốn FIRE': money(f.balance),
               'Góp ròng': money(f.saved),
+              ...(input.debt
+                ? {
+                    'Gốc đã trả': money(f.principal),
+                    'Lãi đã trả': money(f.interest),
+                    'Dư nợ còn lại': money(f.outstanding),
+                    'Giảm nợ do lạm phát': money(f.debtDiscount),
+                  }
+                : {}),
               'Tăng trưởng thực': money(f.growth),
               'Tiến độ': percentage(f.progress),
             }).map(([k, v]) => (

@@ -1,8 +1,9 @@
+import { importClose, mergeCloses } from './reconcile.js'
 import { Help } from './Help.jsx'
 import { Dialog } from './Dialog.jsx'
 import { usePeriodFilter } from './PeriodFilter.jsx'
 import { useState } from 'react'
-import { historyRows, performance } from './performance.js'
+import { performance } from './performance.js'
 import './performance.css'
 
 const pct = (n) =>
@@ -11,8 +12,7 @@ const pct = (n) =>
     : n.toLocaleString('vi-VN', { style: 'percent', maximumFractionDigits: 2 })
 const fmt = (n) => n.toLocaleString('vi-VN')
 export function Metrics({ result }) {
-  if (!result)
-    return <p>Cần ít nhất hai ngày chốt NAV, với số dư đầu kỳ dương.</p>
+  if (!result) return <p>Cần ít nhất hai ngày chốt NAV.</p>
   const { start, end, twr, annual, xirr, missing, span } = result
   return (
     <>
@@ -38,6 +38,9 @@ export function Metrics({ result }) {
         XIRR tính theo thời điểm góp vốn. TWR loại tác động nạp và rút cuối
         ngày.
       </p>
+      {start.nav === 0 && (
+        <p>Vốn đầu kỳ bằng 0. Vẫn tính nạp ròng và lãi lỗ, chưa có TWR.</p>
+      )}
       {missing.length > 0 && (
         <p role="alert">
           Thiếu NAV ngày nạp/rút để tính TWR từ {missing.slice(0, 5).join(', ')}
@@ -71,20 +74,10 @@ export function History({
   const max = Math.max(1, ...selected.map((r) => r.nav))
   const span = Math.max(1, Date.parse(start) - Date.parse(selected[0]?.day))
   function apply(incoming) {
-    const next = new Map(marks.map((m) => [m.session, m]))
-    let replace = false
-    for (const m of incoming) {
-      if (next.has(m.session)) replace = true
-      // Preserve legacy metadata when replacing a close.
-      next.set(m.session, { ...next.get(m.session), ...m })
-    }
-    const sorted = [...next.values()].sort((a, b) =>
-      a.session.localeCompare(b.session),
+    const sorted = mergeCloses(events, marks, incoming, today, (msg) =>
+      window.confirm(msg),
     )
-    historyRows(events, sorted, today)
-    if (replace && !window.confirm('Thay giá các ngày đã có trong lịch sử?'))
-      return
-    onChange(sorted)
+    if (sorted) onChange(sorted)
     setError('')
   }
   async function upload(e) {
@@ -94,19 +87,12 @@ export function History({
       const additions = []
       for (const file of files) {
         const data = JSON.parse(await file.text())
-        if (
-          data?.format !== 'omni-close-v1' ||
-          !data.prices ||
-          Array.isArray(data.prices) ||
-          typeof data.prices !== 'object' ||
-          !Object.keys(data.prices).length ||
-          additions.some((m) => m.session === data.session)
+        const mark = importClose(data, today, marks.at(-1), (msg) =>
+          window.confirm(msg),
         )
-          throw Error('Kiểm tra tệp giá Omni hoặc ngày trùng trong lần nạp.')
-        additions.push({
-          session: data.session,
-          prices: data.prices,
-        })
+        if (additions.some((m) => m.session === mark.session))
+          throw Error('Ngày bị trùng trong đợt nạp.')
+        additions.push(mark)
       }
       if (additions.length) apply(additions)
     } catch (e) {
@@ -193,7 +179,7 @@ export function History({
           {period && (
             <div className="scenario">
               <div className="impact">
-                Lãi lỗ {fmt(period.profit)} đ
+                Nạp ròng {fmt(period.netFlow)} đ · Lãi lỗ {fmt(period.profit)} đ
                 {period.benchmark != null &&
                   ' · Kế hoạch ' + pct(period.benchmark)}
                 {period.points != null &&

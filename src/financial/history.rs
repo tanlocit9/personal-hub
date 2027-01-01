@@ -52,14 +52,69 @@ pub(super) async fn load(db: &SqlitePool) -> Result<Book> {
     })
 }
 
+const MAX_AMOUNT: i64 = 9_007_199_254_740_991;
+
+fn symbol_ok(s: &str) -> bool {
+    (3..=10).contains(&s.len())
+        && s.as_bytes()[0].is_ascii_uppercase()
+        && s.bytes()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+}
+
+fn validate_events(events: &[Value], today: NaiveDate) -> Result<()> {
+    let mut previous = None;
+    let mut cash = 0i128;
+    let mut shares = BTreeMap::<&str, i128>::new();
+    for e in events {
+        let day = e["day"].as_str().unwrap_or_default();
+        let date = NaiveDate::parse_from_str(day, "%Y-%m-%d")?;
+        ensure!(
+            date.to_string() == day && date <= today && previous.is_none_or(|p| p <= date),
+            "Sai ngày giao dịch."
+        );
+        previous = Some(date);
+        let amount = e["amount"].as_i64().unwrap_or_default();
+        ensure!((1..=MAX_AMOUNT).contains(&amount), "Sai số tiền.");
+        let symbol = e["symbol"].as_str().unwrap_or_default();
+        let kind = e["kind"].as_str().unwrap_or_default();
+        match kind {
+            "deposit" => cash += i128::from(amount),
+            "withdraw" => cash -= i128::from(amount),
+            "dividend" if symbol_ok(symbol) => cash += i128::from(amount),
+            "buy" | "sell" if symbol_ok(symbol) => {
+                let qty = e["qty"].as_i64().unwrap_or_default();
+                let fee = e["fee"].as_i64().unwrap_or(-1);
+                ensure!(
+                    (1..=MAX_AMOUNT).contains(&qty)
+                        && (qty % 100 == 0 || e["source"] == "tcbs")
+                        && (0..=MAX_AMOUNT).contains(&fee),
+                    "Sai khối lượng hoặc phí."
+                );
+                let gross = i128::from(amount) * i128::from(qty);
+                let position = shares.entry(symbol).or_default();
+                let sign = if kind == "buy" { 1i128 } else { -1 };
+                *position += sign * i128::from(qty);
+                ensure!(
+                    *position >= 0 && gross + i128::from(fee) <= i128::from(MAX_AMOUNT),
+                    "Sai vị thế hoặc giá trị."
+                );
+                cash -= sign * gross + i128::from(fee);
+            }
+            _ => anyhow::bail!("Giao dịch không hợp lệ."),
+        }
+        ensure!(
+            (0..=i128::from(MAX_AMOUNT)).contains(&cash),
+            "Số dư không hợp lệ."
+        );
+    }
+    Ok(())
+}
+
 pub(super) async fn save(db: &SqlitePool, book: Book) -> Result<i64> {
     let today = Utc::now()
         .with_timezone(&FixedOffset::east_opt(7 * 3600).unwrap())
         .date_naive();
-    ensure!(
-        book.events.iter().all(Value::is_object),
-        "Sổ giao dịch không hợp lệ."
-    );
+    validate_events(&book.events, today)?;
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let current: Option<i64> =
         sqlx::query_scalar("SELECT revision FROM financial_investment_book WHERE id=1")
@@ -95,6 +150,7 @@ pub(super) async fn save(db: &SqlitePool, book: Book) -> Result<i64> {
         ensure!(
             day.to_string() == mark.session
                 && day <= today
+                && mark.prices.keys().all(|k| symbol_ok(k))
                 && mark
                     .prices
                     .values()
@@ -116,6 +172,20 @@ pub(super) async fn save(db: &SqlitePool, book: Book) -> Result<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reject_bad_ledger_before_save() {
+        let day = NaiveDate::from_ymd_opt(2026, 1, 5).unwrap();
+        let deposit = serde_json::json!({"day":"2026-01-05","kind":"deposit","amount":1000});
+        for bad in [
+            serde_json::json!({}),
+            serde_json::json!({"day":"2026-01-04","kind":"deposit","amount":5}),
+            serde_json::json!({"day":"2026-01-05","kind":"sell","symbol":"TNG","amount":5,"qty":100,"fee":0}),
+            serde_json::json!({"day":"2026-01-05","kind":"withdraw","amount":1001}),
+        ] {
+            assert!(validate_events(&[deposit.clone(), bad], day).is_err());
+        }
+    }
+
     #[tokio::test]
     async fn goals_can_precede_investing() -> Result<()> {
         let dir = tempfile::tempdir()?;

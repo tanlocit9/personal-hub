@@ -1,5 +1,8 @@
 // All balances use today's purchasing power. Contributions are made at month end.
 export function project({
+  debt = 0,
+  debtRate = 0,
+  returns,
   shock = 0,
   recovery = 24,
   marketShare = 1,
@@ -14,7 +17,15 @@ export function project({
   release,
   after,
 }) {
+  if (debt > 0 && after === 0)
+    throw Error('Nhập số tháng trả nợ còn lại để dự báo FIRE.')
   if (
+    !Number.isSafeInteger(debt) ||
+    debt < 0 ||
+    !Number.isSafeInteger(capital + debt) ||
+    !Number.isFinite(debtRate) ||
+    debtRate < 0 ||
+    debtRate > 100 ||
     ![
       capital,
       spend,
@@ -61,17 +72,23 @@ export function project({
   const factor = ((100 + rate) / (100 + inflation)) ** (1 / 12)
   const recoveryFactor =
     (1 - shock / 100) ** (-1 / recovery) / (1 + inflation / 100) ** (1 / 12)
-  // Net capital and positive contributions use the initial allocation.
-  // Outside capital keeps the baseline assumption, withdrawals are pro rata.
   const marketFactor =
     ((100 + (marketRate ?? rate)) / (100 + inflation)) ** (1 / 12)
-  let market = capital * marketShare * (1 - shock / 100)
-  let outside = capital * (1 - marketShare)
-  const balances = [market + outside]
+  // Investable assets earn returns. Principal is paid from income outside the
+  // net monthly contribution. The remaining nominal debt loses purchasing power.
+  const assets = capital + debt
+  let market = assets * marketShare * (1 - shock / 100)
+  let outside = assets * (1 - marketShare)
+  const balances = [market + outside - debt]
+  const principal = [0],
+    interest = [0],
+    liabilities = [debt]
   let shortfall = null
   for (let m = 1; m <= years * 12; m++) {
-    market *= shock > 0 && m <= recovery ? recoveryFactor : marketFactor
-    outside *= factor
+    const sampled = returns?.[m - 1]
+    market *=
+      sampled ?? (shock > 0 && m <= recovery ? recoveryFactor : marketFactor)
+    outside *= sampled ?? factor
     const flow = monthly + (m > after ? release : 0)
     const share =
       flow < 0 && market + outside > 0
@@ -79,14 +96,18 @@ export function project({
         : marketShare
     market += flow * share
     outside += flow * (1 - share)
-    const next = market + outside
-    if (next < 0) {
+    const schedule = debtMonth(debt, after, debtRate, inflation, m)
+    const next = market + outside - schedule.outstanding
+    if (market + outside < 0) {
       shortfall = m
       break
     }
-    if (next > Number.MAX_SAFE_INTEGER)
+    if (!Number.isFinite(next) || next > Number.MAX_SAFE_INTEGER)
       throw Error('Giá trị vượt giới hạn tính toán. Giảm kỳ hạn hoặc lợi suất.')
     balances.push(next)
+    principal.push(principal.at(-1) + schedule.principal)
+    interest.push(interest.at(-1) + schedule.interest)
+    liabilities.push(schedule.outstanding)
   }
   const milestones = [100e6, 500e6, 1e9, 2e9]
     .filter((x) => x < target)
@@ -94,9 +115,24 @@ export function project({
     .map((value) => ({ value, month: balances.findIndex((v) => v >= value) }))
   return {
     target,
+    principal,
+    interest,
+    liabilities,
     balances,
     shortfall,
     milestones,
     eta: milestones.at(-1).month,
+  }
+}
+
+export function debtMonth(debt, term, rate, inflation, month) {
+  if (!debt || month > term)
+    return { outstanding: 0, principal: 0, interest: 0 }
+  const before = (debt * (term - month + 1)) / term
+  const discount = (1 + inflation / 100) ** (month / 12)
+  return {
+    outstanding: (debt * (term - month)) / term / discount,
+    principal: debt / term / discount,
+    interest: (before * rate) / 1200 / discount,
   }
 }
