@@ -1,3 +1,4 @@
+import { Forecast } from './Forecast.jsx'
 import { Contribution } from './Contribution.jsx'
 import { Scenarios } from './Scenarios.jsx'
 import { fields, duration } from './goals.js'
@@ -11,7 +12,6 @@ export function Fire({
   rules,
   setRules,
   nav,
-
   history,
   events,
   currentDay,
@@ -128,6 +128,9 @@ export function Fire({
         {children}
       </details>
       <Contribution
+        values={values}
+        set={set}
+        rules={rules}
         goal={goal}
         events={events}
         rows={history}
@@ -137,6 +140,7 @@ export function Fire({
         <p role="alert">{error}</p>
       ) : (
         <>
+          <Forecast goal={goal} />
           <Scenarios
             events={events}
             rows={history}

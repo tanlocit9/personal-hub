@@ -61,3 +61,21 @@
   border-radius: 10px;
   margin-top: 12px;
 }
+.portfolio .trend table {
+  table-layout: fixed;
+  font-size: 0.85rem;
+}
+.portfolio .trend td,
+.portfolio .trend th {
+  padding: 0.5rem 0.25rem;
+  overflow-wrap: anywhere;
+}
+.portfolio .trend button {
+  padding: 0.4rem;
+  max-width: 100%;
+  white-space: normal;
+}
+.portfolio .trend,
+.portfolio .contribution {
+  min-width: 0;
+}
