@@ -4,7 +4,6 @@ import { project } from './fire.js'
 
 const pct = (n) =>
   (n * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + '%'
-const cash = (n) => Math.round(n).toLocaleString('vi-VN') + ' đ'
 function gap(base, scenario) {
   if (base < 0 || scenario < 0) return 'Chưa thể so số tháng'
   if (base === scenario) return 'Cùng tháng đạt'
@@ -27,9 +26,9 @@ export function Scenarios({
   rows,
   input,
   base,
-  useNav,
+  measured,
   nav,
-  currentDay,
+  manual,
 }) {
   const stats = performance(events, rows)
   const [metric, choose] = useState('twr')
@@ -38,11 +37,23 @@ export function Scenarios({
   const rate = metric === 'twr' ? stats?.annual : stats?.xirr
   const [allowShort, setAllowShort] = useState(false)
   const enough = stats && (stats.span >= 365 || allowShort)
+  const marketShare = manual
+    ? 1
+    : measured && input.capital > 0
+      ? Math.min(1, nav / input.capital)
+      : 0
   const real =
-    enough && rate != null ? simulate({ ...input, rate: rate * 100 }) : null
+    measured && marketShare > 0 && enough && rate != null
+      ? simulate({ ...input, marketShare, marketRate: rate * 100 })
+      : null
   const stress =
     shock !== '' && recovery !== ''
-      ? simulate({ ...input, shock: Number(shock), recovery: Number(recovery) })
+      ? simulate({
+          ...input,
+          marketShare,
+          shock: Number(shock),
+          recovery: Number(recovery),
+        })
       : null
   const scenarios = [
     {
@@ -55,11 +66,14 @@ export function Scenarios({
       label: 'Theo hiệu suất',
       color: '#087962',
       result: real,
-      note: !enough
-        ? 'Cần ít nhất 365 ngày đã chốt'
-        : !real
-          ? 'Thiếu lợi suất hợp lệ trong phạm vi mô phỏng'
-          : pct(rate) + ' mỗi năm',
+      note:
+        !measured || !marketShare
+          ? 'Không có phần đầu tư đủ điều kiện'
+          : !enough
+            ? 'Cần ít nhất 365 ngày đã chốt'
+            : !real
+              ? 'Thiếu lợi suất hợp lệ trong phạm vi mô phỏng'
+              : pct(rate) + '/năm trên phần đầu tư',
     },
     {
       label: 'Thị trường giảm',
@@ -75,39 +89,8 @@ export function Scenarios({
     ...scenarios.flatMap((s) => s.result?.balances ?? []),
   )
   const y = (n) => 190 - (175 * n) / max
-  const last = rows.at(-1)
-  const year = last?.day.slice(0, 4)
-  const prior = rows.findLastIndex((r) => r.day.slice(0, 4) < year)
-  const period = performance(events, rows.slice(Math.max(0, prior)))
-  const expected = period?.planned(input.rate)
-  const alternative =
-    useNav &&
-    period &&
-    currentDay === last.day &&
-    nav === last.nav &&
-    Number.isFinite(expected) &&
-    expected >= 0
-      ? simulate({ ...input, capital: Math.round(expected) })
-      : null
   return (
     <div className="scenario">
-      <h3>Tác động đến ngày đạt FIRE</h3>
-      {alternative ? (
-        <div className="impact">
-          <b>{gap(alternative.eta, base.eta)} so với kế hoạch</b>
-          <p>
-            Từ {period.start.day} đến {last.day}, NAV thực tế {cash(nav)}, NAV
-            theo kế hoạch {cash(expected)}. Giữ nguyên các lần nạp, rút và giả
-            định tương lai.
-          </p>
-        </div>
-      ) : (
-        <p>
-          Để đo tác động, chọn dùng NAV, chốt ít nhất hai phiên và dùng đúng giá
-          phiên cuối. Kỳ đo bắt đầu ở phiên cuối năm trước nếu có, hoặc phiên
-          đầu đã chốt.
-        </p>
-      )}
       <details className="fold">
         <summary>So sánh ba kịch bản FIRE</summary>{' '}
         {stats && stats.span < 365 && (
@@ -121,9 +104,10 @@ export function Scenarios({
           </label>
         )}
         <p>
-          Cùng vốn và mức góp. Kịch bản hiệu suất giả định lợi suất quá khứ tiếp
-          diễn. Kịch bản giảm giá áp dụng cú giảm ngay đầu kỳ, hồi về mức giá
-          danh nghĩa ban đầu rồi trở lại lợi suất kế hoạch.
+          Phần đầu tư chiếm {pct(marketShare)} vốn ròng trong mô phỏng, tối đa
+          100%. Phân bổ khoản góp mới theo tỷ lệ này. Chỉ phần đầu tư chịu biến
+          động hoặc áp dụng lợi suất quá khứ. Phần còn lại dùng lợi suất kế
+          hoạch.
         </p>
         <div className="fire-fields">
           <label>

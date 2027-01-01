@@ -29,7 +29,8 @@ export function goalState(values, useNav, nav) {
     withdrawal <= 100
       ? (spend * 1200) / withdrawal
       : null
-  const amount = Number.isSafeInteger(capital) && capital >= 0 ? capital : null
+  const amount =
+    Number.isSafeInteger(capital) && (useNav || capital >= 0) ? capital : null
   const summary = {
     input,
     useNav,
@@ -39,6 +40,12 @@ export function goalState(values, useNav, nav) {
     remaining:
       target && amount != null ? Math.max(0, Math.ceil(target) - amount) : null,
   }
+  if (amount !== null && amount < 0)
+    return {
+      ...summary,
+      error:
+        'Tài sản FIRE đang âm. Chưa dự phóng khi nợ vượt tài sản đủ điều kiện.',
+    }
   try {
     return { ...summary, result: project(input) }
   } catch (e) {
@@ -47,7 +54,7 @@ export function goalState(values, useNav, nav) {
       error:
         amount === null
           ? useNav
-            ? 'Cần NAV đủ giá hoặc nhập vốn FIRE riêng.'
+            ? 'Bổ sung số dư và nợ trong Tài sản ròng, kiểm tra giá và quỹ dự phòng.'
             : 'Nhập vốn FIRE đủ điều kiện.'
           : e.message,
     }

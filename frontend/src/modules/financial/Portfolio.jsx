@@ -6,6 +6,7 @@ import { Daily } from './Daily.jsx'
 import { History } from './History.jsx'
 import { historyRows, quotes } from './performance.js'
 import { request } from './request.js'
+import { capitalBreakdown, allocationDefaults } from './fireCapital.js'
 import { defaults, goalState } from './goals.js'
 import { Overview } from './Overview.jsx'
 
@@ -24,6 +25,7 @@ const today = () =>
 
 export function Portfolio({ page, tab, setTab }) {
   const [values, setValues] = useState(defaults)
+  const [rules, setRules] = useState(allocationDefaults)
   const [useNav, toggle] = useState(true)
   const [external, setExternal] = useState({ bank: '', other: '', debt: '' })
   const [events, setEvents] = useState([])
@@ -61,11 +63,16 @@ export function Portfolio({ page, tab, setTab }) {
           other = '',
           debt = '',
           mode,
+          includeMarket = 'yes',
+          includeBank = 'yes',
+          includeOther = 'no',
+          reserve = '0',
           ...stored
         } = book.goals ?? {}
         setExternal({ bank, other, debt })
+        setRules({ includeMarket, includeBank, includeOther, reserve })
         setValues({ ...defaults(), ...stored })
-        toggle(mode !== 'manual')
+        toggle(mode !== 'simulation')
         setEvents(book.events)
         loadMarks(book.marks, book.events)
         setDirty(false)
@@ -92,7 +99,12 @@ export function Portfolio({ page, tab, setTab }) {
           revision: db.revision,
           events,
           marks,
-          goals: { ...external, ...values, mode: useNav ? 'nav' : 'manual' },
+          goals: {
+            ...external,
+            ...values,
+            ...rules,
+            mode: useNav ? 'personal' : 'simulation',
+          },
         }),
       })
       setDb({ ...db, revision })
@@ -169,7 +181,8 @@ export function Portfolio({ page, tab, setTab }) {
       setError('Không đọc được tệp JSON.')
     }
   }
-  const goal = goalState(values, useNav, events.length ? nav : null)
+  const basis = capitalBreakdown(nav, external, rules)
+  const goal = { ...goalState(values, useNav, basis.eligible), basis }
   const isFire = tab === 'fire' || tab === 'perf'
   function change(fn) {
     return (value) => {
@@ -208,6 +221,7 @@ export function Portfolio({ page, tab, setTab }) {
             disabled={
               saving ||
               !!history.invalid ||
+              basis.reserveError ||
               Object.values(external).some(
                 (v) => v !== '' && (!Number.isSafeInteger(+v) || +v < 0),
               )
@@ -288,8 +302,9 @@ export function Portfolio({ page, tab, setTab }) {
                 values={values}
                 set={change(setValues)}
                 toggle={change(toggle)}
+                rules={rules}
+                setRules={change(setRules)}
                 nav={nav}
-                marked={events.length > 0}
                 history={history.rows}
                 events={events}
                 currentDay={snapshot?.session ?? events.at(-1)?.day}

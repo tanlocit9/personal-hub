@@ -51,8 +51,8 @@ export function Overview({
           </summary>
           <div className="outside">
             <p>
-              NAV cộng tài sản ngoài sổ, trừ dư nợ. Nhập số dư cùng ngày, điền 0
-              nếu không có.
+              NAV cộng tài sản ngoài sổ, trừ dư nợ. Khi chưa có giao dịch, phần
+              đầu tư tính bằng 0. Nhập số dư cùng ngày, điền 0 nếu không có.
             </p>
             {Object.entries({
               bank: 'Tiền ngân hàng và tiết kiệm',
@@ -84,9 +84,10 @@ export function Overview({
               (v) => v !== '' && (!Number.isSafeInteger(+v) || +v < 0),
             ) && <p role="alert">Nhập số nguyên không âm.</p>}
             <p className="caption">
-              Chỉ nhập số dư thực có, không cộng lại tiền lương đã vào ngân
-              hàng. Kiểm tra <a href="/financial?view=mail">sao kê thẻ</a> trước
-              khi điền dư nợ.
+              Khi chuyển tiền vào danh mục, giảm số dư ngân hàng tương ứng.
+              Không cộng lại tiền lương đã vào ngân hàng. Kiểm tra{' '}
+              <a href="/financial?view=mail">sao kê thẻ</a> trước khi điền dư
+              nợ.
             </p>
           </div>
         </details>
@@ -109,7 +110,11 @@ export function Overview({
           <b>{percentage(goal.progress)}</b>
         </div>
         <div className="track" aria-hidden="true">
-          <div style={{ width: Math.min(goal.progress ?? 0, 1) * 100 + '%' }} />
+          <div
+            style={{
+              width: Math.max(0, Math.min(goal.progress ?? 0, 1)) * 100 + '%',
+            }}
+          />
         </div>
         <div className="fire-values">
           <div>
@@ -124,7 +129,9 @@ export function Overview({
         </div>
         <p>
           {goal.error ??
-            (goal.useNav ? 'Tính theo NAV đầu tư' : 'Theo vốn FIRE nhập riêng')}
+            (goal.useNav
+              ? 'Theo tài sản ròng đủ điều kiện'
+              : 'Vốn mô phỏng riêng')}
           {goal.result && ' · Góp ' + money(goal.input.monthly) + '/tháng'}
         </p>
       </a>

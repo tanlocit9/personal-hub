@@ -2,6 +2,8 @@
 export function project({
   shock = 0,
   recovery = 24,
+  marketShare = 1,
+  marketRate,
   capital,
   spend,
   withdrawal,
@@ -27,6 +29,13 @@ export function project({
     ![capital, spend, monthly, release, after, years].every(
       Number.isSafeInteger,
     ) ||
+    !Number.isFinite(marketShare) ||
+    marketShare < 0 ||
+    marketShare > 1 ||
+    (marketRate !== undefined &&
+      (!Number.isFinite(marketRate) ||
+        marketRate <= -100 ||
+        marketRate > 100)) ||
     !Number.isFinite(shock) ||
     shock < 0 ||
     shock >= 100 ||
@@ -52,13 +61,25 @@ export function project({
   const factor = ((100 + rate) / (100 + inflation)) ** (1 / 12)
   const recoveryFactor =
     (1 - shock / 100) ** (-1 / recovery) / (1 + inflation / 100) ** (1 / 12)
-  const balances = [capital * (1 - shock / 100)]
+  // Net capital and positive contributions use the initial allocation.
+  // Outside capital keeps the baseline assumption, withdrawals are pro rata.
+  const marketFactor =
+    ((100 + (marketRate ?? rate)) / (100 + inflation)) ** (1 / 12)
+  let market = capital * marketShare * (1 - shock / 100)
+  let outside = capital * (1 - marketShare)
+  const balances = [market + outside]
   let shortfall = null
   for (let m = 1; m <= years * 12; m++) {
-    const next =
-      balances[m - 1] * (shock > 0 && m <= recovery ? recoveryFactor : factor) +
-      monthly +
-      (m > after ? release : 0)
+    market *= shock > 0 && m <= recovery ? recoveryFactor : marketFactor
+    outside *= factor
+    const flow = monthly + (m > after ? release : 0)
+    const share =
+      flow < 0 && market + outside > 0
+        ? market / (market + outside)
+        : marketShare
+    market += flow * share
+    outside += flow * (1 - share)
+    const next = market + outside
     if (next < 0) {
       shortfall = m
       break

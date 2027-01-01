@@ -18,7 +18,9 @@ Tiền và vị thế cập nhật ngày giao dịch, chưa tính sức mua theo
 
 ## FIRE
 
-Bấm Mục tiêu FIRE trên trang đầu, sau đó mở Điều chỉnh mục tiêu và mức góp. Mục tiêu bằng chi tiêu tháng nhân 12 chia tỷ lệ rút năm. Nhập vốn đủ điều kiện sau khi loại quỹ dự phòng, nợ và tài sản không dành cho FIRE. Chỉ dùng toàn bộ NAV khi phù hợp. Không trừ cùng khoản nợ hai lần. Mặc định lấy NAV đầu tư khi có đủ giá. Bỏ chọn nếu muốn nhập vốn FIRE riêng. Lưu thay đổi ghi các giả định cơ sở cùng sổ vào SQLite. Thiết lập thử nghiệm của kịch bản giảm giá chỉ tồn tại trong phiên.
+Mở Mục tiêu FIRE → Từ tài sản ròng đến vốn FIRE. Mặc định vốn FIRE bằng NAV đầu tư cộng tiền ngân hàng, trừ dư nợ và phần dự phòng nằm trong ngân hàng. Tài sản khác chỉ được tính khi chọn. Khi loại ngân hàng, dự phòng cũng đã được loại. Nhập số dư ngân hàng sau khi chuyển tiền vào danh mục để tránh ghi trùng. Chỉ ghi nợ chưa khấu trừ trong NAV. Kiểm tra các lựa chọn này khi mở sổ cũ lần đầu.
+
+Trong Điều chỉnh mục tiêu và mức góp, mục tiêu bằng chi tiêu tháng nhân 12 chia tỷ lệ rút năm. Bỏ chọn dùng tài sản ròng để mô phỏng với vốn riêng. Lưu thay đổi ghi các giả định cơ sở cùng sổ vào SQLite. Thiết lập thử nghiệm của kịch bản giảm giá chỉ tồn tại trong phiên.
 
 Dự phóng theo tháng, lãi suất thực bằng (1 + lợi suất danh nghĩa sau phí và thuế) / (1 + lạm phát) trừ 1. Góp cuối tháng theo sức mua cố định. Tăng mức góp sau số tháng trả nợ đã nhập. Khi thiếu tiền mô phỏng dừng. Mốc đầu tiên là ước tính, chưa mô hình hóa biến động lợi suất, lạm phát bất thường hoặc xác suất cạn vốn sau nghỉ hưu.
 
@@ -32,7 +34,7 @@ Mở /financial để xem tài sản ròng, NAV và tiến độ FIRE. Bấm và
 
 NAV đầu tư gồm tiền mặt trong sổ và giá trị cổ phiếu theo giá đóng cửa đã nhập. Lãi lỗ gồm phần đã chốt, phần đang giữ và cổ tức đã nhận. Dòng tiền nạp và rút vốn được hiển thị riêng. Khi thiếu giá, kiểm tra danh sách mã cần bổ sung ở đầu trang.
 
-Tài sản ròng cá nhân cộng thêm số dư ngân hàng và tài sản ngoài sổ, trừ dư nợ hiện tại. Nhập cả ba khoản theo cùng ngày, ghi 0 khi không phát sinh. Sao kê không tự động thay thế dư nợ hiện tại vì có thể đã phát sinh thanh toán. Vốn FIRE vẫn do người dùng xác định riêng.
+Tài sản ròng cá nhân cộng thêm số dư ngân hàng và tài sản ngoài sổ, trừ dư nợ hiện tại. Nhập cả ba khoản theo cùng ngày, ghi 0 khi không phát sinh. Sao kê không tự động thay thế dư nợ hiện tại vì có thể đã phát sinh thanh toán. Lương chưa được nhập tự động. Phần đã tích lũy từ lương nằm trong số dư hiện tại.
 
 Lương là dòng thu nhập. Phần còn lại nằm trong số dư ngân hàng, phần chuyển sang đầu tư được ghi thành khoản nạp vào sổ và giảm số dư ngân hàng tương ứng. Không cộng lại lương vào giá trị tài sản hoặc lợi nhuận. Chưa đồng bộ bảng lương.
 
@@ -46,5 +48,6 @@ Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho m�
 - XIRR là tỷ suất năm theo ngày thực tế trên cơ sở 365 ngày. Tìm nghiệm của giá trị cuối kỳ với các dòng tiền đúng ngày và số dư trung gian không âm. Không hiển thị khi không xác định được nghiệm phù hợp.
 - TWR nhân các hệ số (NAV cuối trừ dòng tiền ròng cuối ngày) chia NAV đầu. Phải có giá từng ngày phát sinh dòng tiền ròng và NAV đầu mỗi đoạn phải dương. VN-Index là chỉ số giá, không bao gồm cổ tức. So sánh theo cùng hai ngày với TWR cả kỳ.
 - Hiệu suất cho phép chọn khoảng xem. FIRE dùng toàn bộ lịch sử đã chốt. Kịch bản kế hoạch giữ nguyên lợi suất nhập tay. Theo hiệu suất dùng TWR quy năm hoặc XIRR, có tùy chọn dùng mẫu dưới 365 ngày. Mô phỏng không chạy nếu lợi suất ngoài phạm vi trên -100% đến 100% hoặc kết quả vượt giới hạn tính toán.
-- Kịch bản giảm giả định toàn bộ vốn ban đầu giảm ngay 30%, giá danh nghĩa hồi đều theo lãi kép trong 24 tháng, rồi quay về lợi suất kế hoạch. Có thể thay hai tham số. DCA trong giai đoạn hồi cũng hưởng mức hồi. Đây là giả định, không phải dữ liệu tái hiện năm 2022.
-- Khi dùng NAV thực cùng phiên cuối, tác động đã ghi nhận so sánh thời gian đạt mục tiêu từ NAV hiện tại và NAV giả định theo kế hoạch với cùng ngày nạp, rút. Kỳ đo từ phiên cuối đã lưu của năm trước năm chốt gần nhất hoặc phiên đầu có dữ liệu. Cả hai dùng cùng lợi suất kế hoạch cho tương lai. Chênh lệch giữa các kịch bản tương lai là phép so sánh riêng.
+- Kịch bản giảm giả định phần vốn đầu tư giảm ngay 30%, giá danh nghĩa hồi đều theo lãi kép trong 24 tháng, rồi quay về lợi suất kế hoạch. Có thể thay hai tham số. Tỷ trọng đầu tư bằng NAV được chọn chia vốn FIRE, giới hạn 100%. Khoản góp mới phân bổ theo cùng tỷ trọng. Phần ngoài đầu tư áp dụng lợi suất kế hoạch. Mô phỏng vốn riêng giả định toàn bộ vốn chịu cú giảm. Đây là giả định, không phải dữ liệu tái hiện năm 2022.
+- Trong FIRE, chọn năm hoặc toàn kỳ khi có nhiều năm. Kỳ năm bắt đầu ở phiên chốt gần nhất trước năm đó hoặc phiên đầu có dữ liệu. Đọc ngày hiển thị để nhận biết kỳ thiếu phiên. Lãi lỗ bằng NAV cuối trừ NAV đầu trừ nạp ròng. Chia cho mục tiêu FIRE hiện tại rồi nhân 100 để tính số điểm phần trăm đóng góp. Sổ chưa lưu lịch sử số dư ngoài danh mục hay mục tiêu từng năm.
+- Lợi nhuận kế hoạch áp dụng lợi suất danh nghĩa đã nhập với cùng ngày nạp, rút. Để ước tính số tháng sớm hoặc muộn, thay lãi thực tế bằng lãi kế hoạch trong vốn FIRE hiện tại, giữ nguyên các khoản khác và giả định tương lai. Chỉ so tháng khi NAV cuối kỳ khớp ngày và giá trị hiện tại, cả hai dự phóng đều đạt mục tiêu.

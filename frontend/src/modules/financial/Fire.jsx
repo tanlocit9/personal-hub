@@ -1,3 +1,4 @@
+import { Contribution } from './Contribution.jsx'
 import { Scenarios } from './Scenarios.jsx'
 import { fields, duration } from './goals.js'
 const fmt = (n) => Math.round(n).toLocaleString('vi-VN')
@@ -7,8 +8,10 @@ export function Fire({
   values,
   set,
   toggle,
+  rules,
+  setRules,
   nav,
-  marked,
+
   history,
   events,
   currentDay,
@@ -31,6 +34,58 @@ export function Fire({
         </span>
       </div>
       <details className="fold">
+        <summary>Từ tài sản ròng đến vốn FIRE</summary>
+        <p>
+          Chọn các khoản dành cho FIRE. Nợ luôn được trừ một lần khi tính tài
+          sản ròng.
+        </p>
+        {Object.entries({
+          includeMarket: ['Danh mục đầu tư', goal.basis.nav],
+          includeBank: ['Ngân hàng và tiết kiệm', goal.basis.bank],
+          includeOther: ['Tài sản khác', goal.basis.other],
+        }).map(([key, [title, amount]]) => (
+          <label className="use-nav" key={key}>
+            <input
+              type="checkbox"
+              checked={rules[key] === 'yes'}
+              onChange={(e) =>
+                setRules({ ...rules, [key]: e.target.checked ? 'yes' : 'no' })
+              }
+            />
+            {title} · {amount == null ? 'Chưa có số dư' : fmt(amount) + ' đ'}
+          </label>
+        ))}
+        {rules.includeBank === 'yes' && (
+          <label>
+            Quỹ dự phòng nằm trong tiền ngân hàng (đ)
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={rules.reserve}
+              onChange={(e) => setRules({ ...rules, reserve: e.target.value })}
+            />
+          </label>
+        )}
+        {goal.basis.reserveError && (
+          <p role="alert">Nhập số nguyên từ 0 đến số dư ngân hàng.</p>
+        )}
+        <div className="balances">
+          {Object.entries({
+            'Tài sản ròng': goal.basis.netWorth,
+            'Tài sản loại ra': goal.basis.excluded,
+            'Dự phòng trừ thêm': goal.basis.reserve,
+            'Vốn FIRE': goal.basis.eligible,
+          }).map(([label, value]) => (
+            <div key={label}>
+              {label}
+              <strong>{value == null ? '—' : fmt(value) + ' đ'}</strong>
+            </div>
+          ))}
+        </div>
+        <a href="/financial">Cập nhật số dư và nợ ở Tổng quan</a>
+      </details>
+      <details className="fold">
         <summary>Điều chỉnh mục tiêu và mức góp</summary>
         <p>
           Giả định minh họa theo sức mua hôm nay. Loại quỹ dự phòng và vốn giao
@@ -43,7 +98,7 @@ export function Fire({
             checked={useNav}
             onChange={(e) => toggle(e.target.checked)}
           />{' '}
-          Dùng toàn bộ NAV sổ thay vốn nhập tay khi đủ điều kiện FIRE
+          Dùng tài sản ròng đủ điều kiện. Bỏ chọn để mô phỏng vốn riêng.
         </label>
         <div className="fire-fields">
           {Object.entries(fields).map(([key, [label]]) => (
@@ -55,9 +110,7 @@ export function Fire({
                 disabled={useNav && key === 'capital'}
                 value={
                   useNav && key === 'capital'
-                    ? marked
-                      ? (nav ?? '')
-                      : ''
+                    ? (goal.basis.eligible ?? '')
                     : values[key]
                 }
                 onChange={(e) => set({ ...values, [key]: e.target.value })}
@@ -74,6 +127,12 @@ export function Fire({
         <summary>Hiệu suất đầu tư và lịch sử NAV</summary>
         {children}
       </details>
+      <Contribution
+        goal={goal}
+        events={events}
+        rows={history}
+        currentDay={currentDay}
+      />
       {error ? (
         <p role="alert">{error}</p>
       ) : (
@@ -84,8 +143,8 @@ export function Fire({
             input={input}
             base={result}
             nav={nav}
-            useNav={useNav}
-            currentDay={currentDay}
+            measured={useNav && goal.basis.investment}
+            manual={!useNav}
           />
           <details className="fold">
             <summary>Biểu đồ kế hoạch và các mốc tích lũy</summary>
