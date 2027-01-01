@@ -2,6 +2,7 @@ mod api;
 mod banks;
 mod config;
 mod extraction;
+mod history;
 mod inbox;
 mod tcbs;
 

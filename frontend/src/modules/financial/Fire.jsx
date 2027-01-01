@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Scenarios } from './Scenarios.jsx'
 import { project } from './fire.js'
 
 const fields = {
@@ -21,7 +22,7 @@ function duration(n) {
     .join(' ')
 }
 
-export function Fire({ nav, marked }) {
+export function Fire({ nav, marked, history, events, currentDay }) {
   const [values, set] = useState(() =>
     Object.fromEntries(
       Object.entries(fields).map(([k, [, v]]) => [k, String(v)]),
@@ -80,7 +81,18 @@ export function Fire({ nav, marked }) {
       {error ? (
         <p role="alert">{error}</p>
       ) : (
-        <Projection data={result} input={input} />
+        <>
+          <Scenarios
+            events={events}
+            rows={history}
+            input={input}
+            base={result}
+            nav={nav}
+            useNav={useNav}
+            currentDay={currentDay}
+          />
+          <Projection data={result} input={input} />
+        </>
       )}
     </section>
   )
@@ -114,7 +126,7 @@ function Projection({ data, input }) {
         max="100"
         value={Math.min(100, progress)}
       />
-      <h3>Dự phóng tài sản ròng</h3>
+      <h3>Chi tiết kế hoạch cơ sở</h3>
       <p>
         Vốn dự kiến (xanh) · Mục tiêu (nét đứt) · Lợi suất thực{' '}
         {(((100 + input.rate) / (100 + input.inflation) - 1) * 100).toFixed(2)}

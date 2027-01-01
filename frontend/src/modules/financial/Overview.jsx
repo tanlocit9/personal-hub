@@ -153,8 +153,8 @@ export function Overview({ events, ledger, session, external, setExternal }) {
           </p>
         </section>
       </div>
-      <footer>
-        <span>Tải sổ trong Danh mục trước khi tải lại hoặc đóng trang.</span>
+      <footer><a href="/financial?view=portfolio#perf">Lịch sử NAV và hiệu suất</a>
+        <span>Lưu sổ và lịch sử trong Danh mục trước khi rời trang.</span>
         <a href="/financial?view=portfolio#fire">Xem mục tiêu FIRE →</a>
       </footer>
     </main>

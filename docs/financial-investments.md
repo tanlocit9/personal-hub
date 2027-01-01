@@ -12,7 +12,7 @@ Bản thực thi này bổ sung sổ thử nghiệm và bộ mô phỏng. [Roadm
 
 ## Đối chiếu
 
-Nhập tiền và vị thế ban đầu qua sổ trước khi nhập lịch sử theo thời gian. Sổ tạm trong bộ nhớ. Tải JSON trước khi rời trang, mở lại đúng sổ trước khi nhập tiếp. Chỉ bấm Ghi báo cáo vào sổ sau khi kiểm tra. Các dòng khớp giống nhau trong cùng PDF được giữ riêng. Trùng mã thư hoặc trùng ngày, chiều, mã, giá và số lượng với sổ hiện tại sẽ chặn cả báo cáo để kiểm tra. Lệnh lô lẻ đã khớp vẫn được ghi nhận từ TCBS. Mua bán thủ công theo lô 100.
+Nhập tiền và vị thế ban đầu qua sổ trước khi nhập lịch sử theo thời gian. Chọn **Lưu sổ & lịch sử** để ghi vào SQLite. Sổ đã lưu được mở lại tự động. JSON chỉ sao lưu giao dịch. Thay sổ bằng JSON sẽ bỏ lịch sử giá sau khi xác nhận và lưu. Chỉ bấm Ghi báo cáo vào sổ sau khi kiểm tra. Các dòng khớp giống nhau trong cùng PDF được giữ riêng. Trùng mã thư hoặc trùng ngày, chiều, mã, giá và số lượng với sổ hiện tại sẽ chặn cả báo cáo để kiểm tra. Lệnh lô lẻ đã khớp vẫn được ghi nhận từ TCBS. Mua bán thủ công theo lô 100.
 
 Tiền và vị thế cập nhật ngày giao dịch, chưa tính sức mua theo thanh toán, ứng trước hay margin. Đối chiếu riêng cổ tức, chuyển khoản, quyền và các tài khoản khác. Phí và thuế đã được cộng vào chi phí. Tệp giá omni-close-v1 cần nạp lại sau khi thay đổi sổ. Thiếu giá thì NAV chưa xác định.
 
@@ -28,8 +28,21 @@ Chạy `cargo test --locked` từ gốc và `node --test src/modules/financial/*
 
 ## Tổng quan tài chính
 
-Chọn Tổng quan hoặc mở /financial?view=overview. Sổ, giá và giả định FIRE được giữ khi chuyển màn hình trong cùng phiên giao diện. Tải lại trang hoặc rời ứng dụng sẽ mất dữ liệu tạm. Tệp JSON của sổ chỉ lưu giao dịch. Giá, số dư ngoài sổ và giả định FIRE cần nhập lại.
+Chọn Tổng quan hoặc mở /financial?view=overview. Sổ, giá và giả định FIRE được giữ khi chuyển màn hình trong cùng phiên giao diện. Tải lại trang hoặc rời ứng dụng sẽ mất dữ liệu tạm. Tệp JSON của sổ chỉ lưu giao dịch. Chỉ giá đã chốt và đã lưu mới được khôi phục. Số dư ngoài sổ và giả định FIRE cần nhập lại.
 
 NAV đầu tư gồm tiền mặt trong sổ và giá trị cổ phiếu theo giá đóng cửa đã nhập. Lãi lỗ gồm phần đã chốt, phần đang giữ và cổ tức đã nhận. Dòng tiền nạp và rút vốn được hiển thị riêng. Khi thiếu giá, kiểm tra danh sách mã cần bổ sung ở đầu trang.
 
 Tài sản ròng cá nhân cộng thêm số dư ngân hàng và tài sản ngoài sổ, trừ dư nợ hiện tại. Nhập cả ba khoản theo cùng ngày, ghi 0 khi không phát sinh. Sao kê không tự động thay thế dư nợ hiện tại vì có thể đã phát sinh thanh toán. Vốn FIRE vẫn do người dùng xác định riêng.
+
+## Hiệu suất và dự phóng
+
+Trong Danh mục → Hiệu suất, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Nhập điểm đóng cửa VN-Index đầu và cuối kỳ nếu cần so sánh. Xác nhận trước khi thay một phiên. Nhấn Lưu sổ & lịch sử trước khi đóng trang.
+
+Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho một thư mục, chưa gom nhiều tài khoản. Sổ và giá chốt được lưu cùng giao dịch cơ sở dữ liệu và kiểm tra phiên bản trước khi ghi. Khi có xung đột giữa các tab, xuất sổ tạm trước khi tải lại để đối chiếu. NAV được tính lại từ giá và sổ, nên điều chỉnh giao dịch quá khứ cũng điều chỉnh lịch sử. Không có lịch tự lấy giá. Để trống giá khi chỉ giữ tiền. Không dùng giá đã điều chỉnh cổ tức nếu sổ đã ghi cổ tức tương ứng.
+
+- Kỳ đo chạy từ NAV cuối ngày đầu đến NAV cuối ngày cuối. Nạp và rút sau ngày đầu là dòng vốn ngoài, quy ước cuối ngày. Phí, thuế và cổ tức nằm trong NAV. Giá trị đường NAV bao gồm cả tiền góp.
+- XIRR là tỷ suất năm theo ngày thực tế trên cơ sở 365 ngày. Tìm nghiệm của giá trị cuối kỳ với các dòng tiền đúng ngày và số dư trung gian không âm. Không hiển thị khi không xác định được nghiệm phù hợp.
+- TWR nhân các hệ số (NAV cuối trừ dòng tiền ròng cuối ngày) chia NAV đầu. Phải có giá từng ngày phát sinh dòng tiền ròng và NAV đầu mỗi đoạn phải dương. VN-Index là chỉ số giá, không bao gồm cổ tức. So sánh theo cùng hai ngày với TWR cả kỳ.
+- Hiệu suất cho phép chọn khoảng xem. FIRE dùng toàn bộ lịch sử đã chốt. Kịch bản kế hoạch giữ nguyên lợi suất nhập tay. Theo hiệu suất dùng TWR quy năm hoặc XIRR, có tùy chọn dùng mẫu dưới 365 ngày. Mô phỏng không chạy nếu lợi suất ngoài phạm vi trên -100% đến 100% hoặc kết quả vượt giới hạn tính toán.
+- Kịch bản giảm giả định toàn bộ vốn ban đầu giảm ngay 30%, giá danh nghĩa hồi đều theo lãi kép trong 24 tháng, rồi quay về lợi suất kế hoạch. Có thể thay hai tham số. DCA trong giai đoạn hồi cũng hưởng mức hồi. Đây là giả định, không phải dữ liệu tái hiện năm 2022.
+- Khi dùng NAV thực cùng phiên cuối, tác động đã ghi nhận so sánh thời gian đạt mục tiêu từ NAV hiện tại và NAV giả định theo kế hoạch với cùng ngày nạp, rút. Kỳ đo từ phiên cuối đã lưu của năm trước năm chốt gần nhất hoặc phiên đầu có dữ liệu. Cả hai dùng cùng lợi suất kế hoạch cho tương lai. Chênh lệch giữa các kịch bản tương lai là phép so sánh riêng.

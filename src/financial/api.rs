@@ -22,6 +22,7 @@ struct Web {
 
 pub(super) fn router(app: Financial, origin: String) -> Router {
     Router::new()
+        .route("/api/financial/history", get(history).post(save_history))
         .route("/api/financial/mail", get(mail))
         .route("/api/financial/mail/{id}", get(mail_detail))
         .route("/api/financial/tcbs/{id}", post(tcbs_report))
@@ -42,6 +43,29 @@ struct MailQuery {
     label: Option<String>,
     bank: Option<String>,
     mail_type: Option<String>,
+}
+
+async fn history(State(web): State<Web>) -> Response {
+    let result = super::history::load(&web.app.db)
+        .await
+        .map(|book| json!({"csrf":web.csrf,"book":book}));
+    let mut response = respond(result);
+    response.headers_mut().insert(
+        "cache-control",
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    response
+}
+
+async fn save_history(
+    State(web): State<Web>,
+    headers: HeaderMap,
+    Json(book): Json<super::history::Book>,
+) -> Response {
+    if !valid_csrf(&web, &headers) {
+        return error(StatusCode::FORBIDDEN, "Reload the page and try again");
+    }
+    respond(super::history::save(&web.app.db, book).await)
 }
 
 async fn mail(State(web): State<Web>, Query(query): Query<MailQuery>) -> Response {

@@ -13,7 +13,7 @@ function route() {
   const view = new URLSearchParams(location.search).get('view')
   return {
     page: Object.hasOwn(pages, view) ? view : 'mail',
-    tab: ['#fire', '#daily'].includes(location.hash)
+    tab: ['#fire', '#daily', '#perf'].includes(location.hash)
       ? location.hash.slice(1)
       : 'ledger',
   }

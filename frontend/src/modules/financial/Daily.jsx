@@ -180,7 +180,9 @@ export function Daily({ events, update }) {
               try {
                 if (update(combine(events, rows)))
                   notify(
-                    'Đã ghi ' + rows.length + ' lệnh. Tải sổ để lưu thay đổi.',
+                    'Đã ghi ' +
+                      rows.length +
+                      ' lệnh. Bấm Lưu sổ & lịch sử để giữ thay đổi.',
                   )
               } catch (e) {
                 fail(e.message)
