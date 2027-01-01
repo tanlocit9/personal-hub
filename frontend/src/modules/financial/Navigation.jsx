@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
+const storageKey = 'financial.sidebar.compact'
+const childIcons = {
+  perf: 'M3 20h18 M5 16v-5 M12 16V4 M19 16V8',
+  daily: 'M5 2h10l4 4v16H5z M14 2v5h5 M9 11h6 M9 15h6',
+}
 const items = [
   [
     'overview',
@@ -35,6 +40,21 @@ function Icon({ path }) {
 }
 
 export function Navigation({ page, tab }) {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey) === 'yes'
+    } catch {
+      return false
+    }
+  })
+  function toggle() {
+    setCollapsed(!collapsed)
+    try {
+      localStorage.setItem(storageKey, collapsed ? 'no' : 'yes')
+    } catch {
+      // Storage may be disabled. Keep the layout for this session.
+    }
+  }
   const drawer = useRef(null)
   const [small, setSmall] = useState(
     () => window.matchMedia('(max-width: 860px)').matches,
@@ -45,6 +65,8 @@ export function Navigation({ page, tab }) {
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
   }, [])
+  const compact = !small && collapsed
+  const toggleLabel = compact ? 'Mở rộng menu' : 'Thu gọn menu'
   const current =
     page === 'portfolio' && ['daily', 'perf'].includes(tab) ? tab : page
   const brand = (
@@ -63,17 +85,36 @@ export function Navigation({ page, tab }) {
       }}
     >
       <div className="nav-brand">
-        {brand}
+        {!compact && brand}
+        {!small && (
+          <button
+            type="button"
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            aria-expanded={!collapsed}
+            aria-controls="financial-menu"
+            onClick={toggle}
+          >
+            <Icon
+              path={
+                'M3 4h18v16H3z M9 4v16 ' +
+                (compact ? 'M13 9l3 3-3 3' : 'M17 9l-3 3 3 3')
+              }
+            />
+          </button>
+        )}
         {small && (
           <button aria-label="Đóng menu" onClick={() => drawer.current.close()}>
             <Icon path="M5 5l14 14M5 19L19 5" />
           </button>
         )}
       </div>
-      <nav aria-label="Tài chính" className="finance-nav">
+      <nav id="financial-menu" aria-label="Tài chính" className="finance-nav">
         {items.map(([key, label, path]) => (
           <a
             key={key}
+            title={compact ? label : undefined}
+            aria-label={label}
             className={path ? 'nav-main' : 'nav-child'}
             aria-current={current === key ? 'page' : undefined}
             href={
@@ -82,8 +123,12 @@ export function Navigation({ page, tab }) {
                 : '/financial?view=' + (path ? key : 'portfolio#' + key)
             }
           >
-            {path ? <Icon path={path} /> : <span aria-hidden="true" />}
-            {label}
+            {path || compact ? (
+              <Icon path={path || childIcons[key]} />
+            ) : (
+              <span aria-hidden="true" />
+            )}
+            {!compact && label}
           </a>
         ))}
       </nav>
@@ -113,6 +158,8 @@ export function Navigation({ page, tab }) {
       </dialog>
     </>
   ) : (
-    <aside className="finance-side">{menu}</aside>
+    <aside className="finance-side" data-compact={compact}>
+      {menu}
+    </aside>
   )
 }

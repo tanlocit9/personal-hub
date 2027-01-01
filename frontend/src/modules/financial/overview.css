@@ -600,3 +600,28 @@ body:has(.nav-drawer[open]) {
     grid-row: 1;
   }
 }
+.finance-side .nav-brand {
+  padding-inline: 2px;
+  gap: 4px;
+}
+.finance-side .nav-brand button {
+  flex: none;
+  border: 1px solid #ffffff30;
+}
+.finance-side .brand {
+  white-space: nowrap;
+  font-size: 15px;
+}
+.finance-shell:has(> .finance-side[data-compact='true']) {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+.finance-side[data-compact='true'] .nav-inner {
+  padding-inline: 10px;
+}
+.finance-side[data-compact='true'] .nav-brand,
+.finance-side[data-compact='true'] .finance-nav a {
+  justify-content: center;
+}
+.finance-side[data-compact='true'] .finance-nav a {
+  padding: 13px 0;
+}
