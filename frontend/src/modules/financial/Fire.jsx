@@ -1,7 +1,8 @@
+import { Dialog } from './Dialog.jsx'
 import { Forecast } from './Forecast.jsx'
 import { Contribution } from './Contribution.jsx'
 import { Scenarios } from './Scenarios.jsx'
-import { fields, duration } from './goals.js'
+import { fields, duration, percentage } from './goals.js'
 const fmt = (n) => Math.round(n).toLocaleString('vi-VN')
 
 export function Fire({
@@ -15,15 +16,13 @@ export function Fire({
   history,
   events,
   currentDay,
-  children,
-  showHistory,
 }) {
   const { input, useNav, result, error } = goal
   return (
     <section className="fire">
       <div className="goal-line">
         <span>
-          Đã tích lũy{' '}
+          Đã tích lũy · {percentage(goal.progress)}{' '}
           <b>{goal.amount == null ? '—' : fmt(goal.amount) + ' đ'}</b>
         </span>
         <span>
@@ -33,100 +32,99 @@ export function Fire({
           Dự kiến <b>{duration(result?.eta)}</b>
         </span>
       </div>
-      <details className="fold">
-        <summary>Từ tài sản ròng đến vốn FIRE</summary>
-        <p>
-          Chọn các khoản dành cho FIRE. Nợ luôn được trừ một lần khi tính tài
-          sản ròng.
-        </p>
-        {Object.entries({
-          includeMarket: ['Danh mục đầu tư', goal.basis.nav],
-          includeBank: ['Ngân hàng và tiết kiệm', goal.basis.bank],
-          includeOther: ['Tài sản khác', goal.basis.other],
-        }).map(([key, [title, amount]]) => (
-          <label className="use-nav" key={key}>
-            <input
-              type="checkbox"
-              checked={rules[key] === 'yes'}
-              onChange={(e) =>
-                setRules({ ...rules, [key]: e.target.checked ? 'yes' : 'no' })
-              }
-            />
-            {title} · {amount == null ? 'Chưa có số dư' : fmt(amount) + ' đ'}
-          </label>
-        ))}
-        {rules.includeBank === 'yes' && (
-          <label>
-            Quỹ dự phòng nằm trong tiền ngân hàng (đ)
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={rules.reserve}
-              onChange={(e) => setRules({ ...rules, reserve: e.target.value })}
-            />
-          </label>
-        )}
-        {goal.basis.reserveError && (
-          <p role="alert">Nhập số nguyên từ 0 đến số dư ngân hàng.</p>
-        )}
-        <div className="balances">
+      <Dialog title="Thiết lập FIRE">
+        <details className="fold" open>
+          <summary>Từ tài sản ròng đến vốn FIRE</summary>
+          <p>
+            Chọn các khoản dành cho FIRE. Nợ luôn được trừ một lần khi tính tài
+            sản ròng.
+          </p>
           {Object.entries({
-            'Tài sản ròng': goal.basis.netWorth,
-            'Tài sản loại ra': goal.basis.excluded,
-            'Dự phòng trừ thêm': goal.basis.reserve,
-            'Vốn FIRE': goal.basis.eligible,
-          }).map(([label, value]) => (
-            <div key={label}>
-              {label}
-              <strong>{value == null ? '—' : fmt(value) + ' đ'}</strong>
-            </div>
-          ))}
-        </div>
-        <a href="/financial">Cập nhật số dư và nợ ở Tổng quan</a>
-      </details>
-      <details className="fold">
-        <summary>Điều chỉnh mục tiêu và mức góp</summary>
-        <p>
-          Giả định minh họa theo sức mua hôm nay. Loại quỹ dự phòng và vốn giao
-          dịch ngắn hạn, trừ nợ một lần. Các khoản góp tăng theo lạm phát. Nhập
-          số âm nếu phải rút vốn.
-        </p>
-        <label className="use-nav">
-          <input
-            type="checkbox"
-            checked={useNav}
-            onChange={(e) => toggle(e.target.checked)}
-          />{' '}
-          Dùng tài sản ròng đủ điều kiện. Bỏ chọn để mô phỏng vốn riêng.
-        </label>
-        <div className="fire-fields">
-          {Object.entries(fields).map(([key, [label]]) => (
-            <label key={key}>
-              {label}
+            includeMarket: ['Danh mục đầu tư', goal.basis.nav],
+            includeBank: ['Ngân hàng và tiết kiệm', goal.basis.bank],
+            includeOther: ['Tài sản khác', goal.basis.other],
+          }).map(([key, [title, amount]]) => (
+            <label className="use-nav" key={key}>
               <input
-                type="number"
-                step="any"
-                disabled={useNav && key === 'capital'}
-                value={
-                  useNav && key === 'capital'
-                    ? (goal.basis.eligible ?? '')
-                    : values[key]
+                type="checkbox"
+                checked={rules[key] === 'yes'}
+                onChange={(e) =>
+                  setRules({ ...rules, [key]: e.target.checked ? 'yes' : 'no' })
                 }
-                onChange={(e) => set({ ...values, [key]: e.target.value })}
               />
+              {title} · {amount == null ? 'Chưa có số dư' : fmt(amount) + ' đ'}
             </label>
           ))}
-        </div>
-      </details>
-      <details
-        className="fold"
-        key={showHistory ? 'open' : 'closed'}
-        open={showHistory}
-      >
-        <summary>Hiệu suất đầu tư và lịch sử NAV</summary>
-        {children}
-      </details>
+          {rules.includeBank === 'yes' && (
+            <label>
+              Quỹ dự phòng nằm trong tiền ngân hàng (đ)
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={rules.reserve}
+                onChange={(e) =>
+                  setRules({ ...rules, reserve: e.target.value })
+                }
+              />
+            </label>
+          )}
+          {goal.basis.reserveError && (
+            <p role="alert">Nhập số nguyên từ 0 đến số dư ngân hàng.</p>
+          )}
+          <div className="balances">
+            {Object.entries({
+              'Tài sản ròng': goal.basis.netWorth,
+              'Tài sản loại ra': goal.basis.excluded,
+              'Dự phòng trừ thêm': goal.basis.reserve,
+              'Vốn FIRE': goal.basis.eligible,
+            }).map(([label, value]) => (
+              <div key={label}>
+                {label}
+                <strong>{value == null ? '—' : fmt(value) + ' đ'}</strong>
+              </div>
+            ))}
+          </div>
+          <a href="/financial">Cập nhật số dư và nợ ở Tổng quan</a>
+        </details>
+        <details className="fold">
+          <summary>Điều chỉnh mục tiêu và mức góp</summary>
+          <p>
+            Giả định minh họa theo sức mua hôm nay. Loại quỹ dự phòng và vốn
+            giao dịch ngắn hạn, trừ nợ một lần. Các khoản góp tăng theo lạm
+            phát. Nhập số âm nếu phải rút vốn.
+          </p>
+          <label className="use-nav">
+            <input
+              type="checkbox"
+              checked={useNav}
+              onChange={(e) => toggle(e.target.checked)}
+            />{' '}
+            Dùng tài sản ròng đủ điều kiện. Bỏ chọn để mô phỏng vốn riêng.
+          </label>
+          <div className="fire-fields">
+            {Object.entries(fields).map(([key, [label]]) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="number"
+                  step="any"
+                  disabled={useNav && key === 'capital'}
+                  value={
+                    useNav && key === 'capital'
+                      ? (goal.basis.eligible ?? '')
+                      : values[key]
+                  }
+                  onChange={(e) => set({ ...values, [key]: e.target.value })}
+                />
+              </label>
+            ))}
+          </div>
+        </details>
+      </Dialog>
+      <a className="shortcut" href="/financial?view=portfolio#perf">
+        Hiệu suất đầu tư →
+      </a>
       <Contribution
         values={values}
         set={set}

@@ -173,12 +173,12 @@
   gap: 16px;
   align-items: start;
 }
-.headline-grid summary,
+.headline-grid .wealth,
 .investment {
   padding: clamp(16px, 2.6cqw, 26px);
   display: block;
 }
-.headline-grid summary,
+.headline-grid .wealth,
 .breakdown summary,
 .portfolio summary {
   cursor: pointer;
@@ -307,7 +307,7 @@
   .headline-grid:has(details[open]) {
     grid-template-columns: 1fr;
   }
-  .headline-grid summary,
+  .headline-grid .wealth,
   .investment {
     padding: 13px 10px;
   }
@@ -347,5 +347,166 @@
   }
   .breakdown summary:after {
     display: none;
+  }
+}
+.finance-nav,
+.quick-totals,
+.worth-head,
+.finance-dialog > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.finance-nav a,
+.topline .finance-nav a:last-child {
+  font-size: 15px;
+  padding: 8px 15px;
+  color: #d6e4f9;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.topline .finance-nav a[aria-current] {
+  background: #324c70;
+  color: white;
+}
+.finance-nav a:hover {
+  background: #283f61;
+}
+.headline-grid .wealth {
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.headline-grid .wealth:hover,
+.investment:hover {
+  border-color: #729bdc;
+}
+.quick-totals {
+  margin-top: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 20px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.quick-totals b,
+.worth-head b {
+  display: block;
+  color: #19243a;
+  font-size: 1rem;
+}
+.worth-head button {
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 7px 12px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.worth-head [aria-pressed='true'] {
+  background: var(--subtle);
+  color: var(--primary);
+  font-weight: 700;
+}
+.worth p {
+  margin: 10px 0;
+}
+.worth svg {
+  display: block;
+  width: 100%;
+  background: linear-gradient(#fff, #eff6ff);
+  margin-bottom: 8px;
+}
+.worth-head span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.worth-head span:last-child {
+  text-align: right;
+}
+.finance-dialog {
+  width: min(690px, 94vw);
+  max-height: 88dvh;
+  padding: 0 22px 22px;
+  border: none;
+  border-radius: 16px;
+  color: #19243a;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.finance-dialog::backdrop {
+  background: #0a1a386b;
+}
+.finance-dialog > header {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+  flex-wrap: nowrap;
+}
+.finance-dialog > header h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.finance-dialog .outside {
+  padding: 0;
+}
+.finance-dialog .button {
+  flex-shrink: 0;
+}
+.finance-dialog input,
+.finance-dialog label {
+  min-width: 0;
+  max-width: 100%;
+}
+.finance-shell .shortcut {
+  display: inline-block;
+  color: var(--primary);
+  font-weight: 600;
+  padding: 10px;
+}
+.finance-shell .fire > .button {
+  margin-top: 16px;
+}
+body:has(.finance-dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 690px) {
+  .topline > div {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 9px;
+  }
+  .finance-nav {
+    order: 3;
+    width: 100%;
+    gap: 3px;
+  }
+  .finance-nav a,
+  .topline .finance-nav a:last-child {
+    flex: 1;
+    text-align: center;
+    font-size: 14px;
+    white-space: nowrap;
+    padding: 8px 4px;
+  }
+  .finance-dialog {
+    padding-inline: 14px;
+  }
+  .quick-totals {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .quick-totals b {
+    font-size: 14px;
   }
 }

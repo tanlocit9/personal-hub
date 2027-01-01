@@ -1,3 +1,5 @@
+import { Dialog } from './Dialog.jsx'
+import { Worth } from './Worth.jsx'
 import { useState } from 'react'
 import { summarize } from './overview.js'
 import './overview.css'
@@ -13,6 +15,8 @@ const palette = [
 ]
 export function Overview({
   goal,
+  history,
+  values,
   events,
   ledger,
   session,
@@ -20,12 +24,8 @@ export function Overview({
   setExternal,
 }) {
   const [editing, edit] = useState(null)
-  const { cash, rows, nav, realized, income } = ledger
-  const { valued, missing, invested, holdings, open, profit, netWorth } =
-    summarize(events, ledger, external)
-  const parts = [...rows, { symbol: 'Tiền mặt', value: cash }].sort(
-    (a, b) => b.value - a.value,
-  )
+  const { rows, nav } = ledger
+  const { valued, missing, netWorth } = summarize(events, ledger, external)
   const hasBook = events.length > 0
   const status = !hasBook
     ? 'Chưa mở sổ giao dịch'
@@ -41,14 +41,20 @@ export function Overview({
         <p>{status}</p>
       </header>
       <div className="headline-grid">
-        <details className="panel wealth">
-          <summary>
-            <span>Tài sản ròng cá nhân</span>
-            <strong>{money(netWorth)}</strong>
-            <small>
-              {netWorth == null ? 'Bổ sung số dư và nợ' : 'Xem tài sản và nợ'} ›
-            </small>
-          </summary>
+        <Dialog
+          title="Tài sản và nợ"
+          buttonClass="panel wealth"
+          trigger={
+            <>
+              <span>Tài sản ròng cá nhân</span>
+              <strong>{money(netWorth)}</strong>
+              <small>
+                {netWorth == null ? 'Bổ sung số dư và nợ' : 'Xem tài sản và nợ'}{' '}
+                ›
+              </small>
+            </>
+          }
+        >
           <div className="outside">
             <p>
               NAV cộng tài sản ngoài sổ, trừ dư nợ. Khi chưa có giao dịch, phần
@@ -90,14 +96,26 @@ export function Overview({
               nợ.
             </p>
           </div>
-        </details>
+        </Dialog>
         <a href="/financial?view=portfolio" className="panel investment">
           <span>NAV đầu tư</span>
           <strong>{money(valued ? nav : null)}</strong>
           <small>{hasBook ? 'Xem danh mục' : 'Mở sổ hoặc nạp vốn'} ›</small>
         </a>
       </div>
-      <a className="fire-card" href="/financial?view=portfolio#fire">
+      <div className="quick-totals">
+        {Object.entries({
+          'Ngân hàng': goal.basis.bank,
+          'Tài sản khác': goal.basis.other,
+          'Dư nợ': goal.basis.debt,
+        }).map(([name, value]) => (
+          <div key={name}>
+            {name}
+            <b>{money(value)}</b>
+          </div>
+        ))}
+      </div>
+      <a className="fire-card" href="/financial?view=fire">
         <div className="fire-title">
           <h2>Mục tiêu FIRE</h2>
           <span>Xem chi tiết →</span>
@@ -135,6 +153,24 @@ export function Overview({
           {goal.result && ' · Góp ' + money(goal.input.monthly) + '/tháng'}
         </p>
       </a>
+      <Worth current={netWorth} rows={history} values={values} />
+    </main>
+  )
+}
+export function Allocation({ ledger, events, external }) {
+  const { cash, rows, nav, realized, income } = ledger
+  const { valued, invested, holdings, open, profit } = summarize(
+    events,
+    ledger,
+    external,
+  )
+  const parts = [...rows, { symbol: 'Tiền mặt', value: cash }].sort(
+    (a, b) => b.value - a.value,
+  )
+  const hasBook = events.length > 0
+  return (
+    <div className="overview">
+      {' '}
       <details className="panel breakdown">
         <summary>
           Tiền mặt và cổ phiếu{' '}
@@ -195,6 +231,6 @@ export function Overview({
           </section>
         </div>
       </details>
-    </main>
+    </div>
   )
 }

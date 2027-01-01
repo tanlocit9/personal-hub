@@ -1,3 +1,4 @@
+import { Dialog } from './Dialog.jsx'
 import React, { useState, useEffect, useMemo } from 'react'
 import { valueLedger } from './ledger.js'
 import './portfolio.css'
@@ -8,7 +9,7 @@ import { historyRows, quotes } from './performance.js'
 import { request } from './request.js'
 import { capitalBreakdown, allocationDefaults } from './fireCapital.js'
 import { defaults, goalState } from './goals.js'
-import { Overview } from './Overview.jsx'
+import { Overview, Allocation } from './Overview.jsx'
 
 const labels = {
   deposit: 'Nạp vốn',
@@ -38,6 +39,15 @@ export function Portfolio({ page, tab, setTab }) {
   const [saving, setSaving] = useState(false)
   const [storageError, storageFail] = useState('')
   const [reload, retry] = useState(0)
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event) => {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
   const history = useMemo(() => {
     try {
       return { rows: historyRows(events, marks, today()) }
@@ -146,7 +156,10 @@ export function Portfolio({ page, tab, setTab }) {
       qty: Number(data.qty || 0),
       fee: Number(data.fee || 0),
     }
-    if (update([...events, event])) form.elements.namedItem('amount').value = ''
+    if (update([...events, event])) {
+      form.elements.namedItem('amount').value = ''
+      form.closest('dialog').close()
+    }
   }
   async function read(e, ledger) {
     const file = e.target.files[0]
@@ -183,7 +196,7 @@ export function Portfolio({ page, tab, setTab }) {
   }
   const basis = capitalBreakdown(nav, external, rules)
   const goal = { ...goalState(values, useNav, basis.eligible), basis }
-  const isFire = tab === 'fire' || tab === 'perf'
+  const isFire = page === 'fire'
   function change(fn) {
     return (value) => {
       setDirty(true)
@@ -213,7 +226,7 @@ export function Portfolio({ page, tab, setTab }) {
     )
   return (
     <>
-      {page !== 'mail' && dirty && (
+      {dirty && (
         <div className="save-banner">
           <span>{saving ? 'Đang lưu…' : 'Có thay đổi chưa lưu'}</span>
           <button
@@ -244,10 +257,15 @@ export function Portfolio({ page, tab, setTab }) {
             session={snapshot?.session}
             external={external}
             goal={goal}
+            history={history.rows}
+            values={values}
             setExternal={change(setExternal)}
           />
         )}
-        <main hidden={page !== 'portfolio'} className="workspace portfolio">
+        <main
+          hidden={page !== 'portfolio' && !isFire}
+          className="workspace portfolio"
+        >
           <a className="back-home" href="/financial">
             ← Tổng quan tài chính
           </a>
@@ -289,14 +307,14 @@ export function Portfolio({ page, tab, setTab }) {
               </div>
               {snapshot && marks.at(-1)?.prices !== snapshot.prices && (
                 <a className="back-home" href="/financial?view=portfolio#perf">
-                  Giá tạm · Chốt NAV trong FIRE →
+                  Giá tạm · Chốt NAV trong Hiệu suất →
                 </a>
               )}
               {error && <p role="alert">{error}</p>}
             </>
           )}
           <div>
-            {page === 'portfolio' && isFire && (
+            {isFire && (
               <Fire
                 goal={goal}
                 values={values}
@@ -308,197 +326,234 @@ export function Portfolio({ page, tab, setTab }) {
                 history={history.rows}
                 events={events}
                 currentDay={snapshot?.session ?? events.at(-1)?.day}
-                showHistory={tab === 'perf'}
-              >
-                <History
-                  events={events}
-                  marks={marks}
-                  today={today()}
-                  snapshot={snapshot}
-                  rows={history.rows}
-                  invalid={history.invalid}
-                  onChange={loadMarks}
-                />
-              </Fire>
+              />
             )}
             {page === 'portfolio' && tab === 'daily' && (
               <Daily events={events} update={update} />
             )}
-            <div hidden={tab !== 'ledger'}>
-              <section>
-                <h2>Ghi giao dịch</h2>
-                <form onSubmit={add}>
-                  <label>
-                    Ngày
-                    <input
-                      type="date"
-                      name="day"
-                      required
-                      defaultValue={today()}
-                      max={today()}
-                    />
-                  </label>
-                  <label>
-                    Loại
-                    <select
-                      value={kind}
-                      onChange={(e) => setKind(e.target.value)}
-                    >
-                      {Object.entries(labels).map(([k, l]) => (
-                        <option key={k} value={k}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {(trade || kind === 'dividend') && (
+            {page === 'portfolio' && tab !== 'daily' && (
+              <>
+                <div className="book-tools">
+                  <Dialog title="Ghi giao dịch" buttonClass="button primary">
+                    {error && <p role="alert">{error}</p>}
+                    <form onSubmit={add}>
+                      <label>
+                        Ngày
+                        <input
+                          type="date"
+                          name="day"
+                          required
+                          defaultValue={today()}
+                          max={today()}
+                        />
+                      </label>
+                      <label>
+                        Loại
+                        <select
+                          value={kind}
+                          onChange={(e) => setKind(e.target.value)}
+                        >
+                          {Object.entries(labels).map(([k, l]) => (
+                            <option key={k} value={k}>
+                              {l}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {(trade || kind === 'dividend') && (
+                        <label>
+                          Mã
+                          <input required name="symbol" maxLength={10} />
+                        </label>
+                      )}
+                      {trade && (
+                        <label>
+                          Số CP
+                          <input
+                            type="number"
+                            required
+                            name="qty"
+                            min="100"
+                            step="100"
+                          />
+                        </label>
+                      )}
+                      <label>
+                        {trade ? 'Giá/CP' : 'Số tiền'}
+                        <input type="number" required min="1" name="amount" />
+                      </label>
+                      {trade && (
+                        <label>
+                          Tổng phí và thuế
+                          <input
+                            type="number"
+                            name="fee"
+                            required
+                            min="0"
+                            defaultValue="0"
+                          />
+                        </label>
+                      )}
+                      <button className="button primary">Ghi sổ</button>
+                    </form>
+                  </Dialog>
+                  <Dialog title="Quản lý sổ và giá" trigger="Sổ và giá Omni">
+                    {error && <p role="alert">{error}</p>}
                     <label>
-                      Mã
-                      <input required name="symbol" maxLength={10} />
-                    </label>
-                  )}
-                  {trade && (
-                    <label>
-                      Số CP
+                      Nạp giá Omni (.json)
                       <input
-                        type="number"
-                        required
-                        name="qty"
-                        min="100"
-                        step="100"
+                        type="file"
+                        accept=".json"
+                        onChange={(e) => read(e, false)}
                       />
                     </label>
-                  )}
-                  <label>
-                    {trade ? 'Giá/CP' : 'Số tiền'}
-                    <input type="number" required min="1" name="amount" />
-                  </label>
-                  {trade && (
-                    <label>
-                      Tổng phí và thuế
-                      <input
-                        type="number"
-                        name="fee"
-                        required
-                        min="0"
-                        defaultValue="0"
-                      />
-                    </label>
-                  )}
-                  <button className="button primary">Ghi sổ</button>
-                </form>
-              </section>
-              <section>
-                <h2>Vị thế · {snapshot?.session ?? 'Chưa nạp giá'}</h2>
-                <p>Thiếu giá sẽ ẩn NAV. Nạp lại tệp giá sau khi sửa sổ.</p>
-                {!rows.length ? (
-                  <p>Chưa có vị thế mở.</p>
-                ) : (
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Mã</th>
-                        <th>CP</th>
-                        <th>Giá vốn/CP</th>
-                        <th>Giá trị (VND)</th>
-                        <th>Lãi/lỗ mở</th>
-                        <th>% NAV</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((p) => (
-                        <tr key={p.symbol}>
-                          <td data-label="Mã">{p.symbol}</td>
-                          <td data-label="CP">{p.qty}</td>
-                          <td data-label="Giá vốn/CP">
-                            {money(Math.round(p.cost / p.qty))}
-                          </td>
-                          <td data-label="Giá trị (VND)">{money(p.value)}</td>
-                          <td data-label="Lãi/lỗ mở">
-                            {p.value === null ? '—' : money(p.value - p.cost)}
-                          </td>
-                          <td data-label="% NAV">
-                            {nav
-                              ? ((100 * p.value) / nav).toLocaleString(
-                                  'vi-VN',
-                                  {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  },
-                                )
-                              : '—'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                <label>
-                  Nạp giá Omni (.json)
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={(e) => read(e, false)}
-                  />
-                </label>
-              </section>
-              <section>
-                <h2>Sổ giao dịch ({events.length})</h2>
-                <div className="ledger-actions">
+                    <div className="ledger-actions">
+                      <a
+                        className="button secondary"
+                        download="portfolio.json"
+                        href={
+                          'data:application/json;charset=utf-8,' +
+                          encodeURIComponent(JSON.stringify(events))
+                        }
+                      >
+                        Tải sổ riêng tư
+                      </a>
+                      <label>
+                        Mở sổ (.json)
+                        <input
+                          type="file"
+                          accept=".json"
+                          onChange={(e) => read(e, true)}
+                        />
+                      </label>
+                      <button
+                        className="button secondary"
+                        disabled={!events.length}
+                        onClick={() => {
+                          const id = events.at(-1)?.messageId
+                          if (!id) update(events.slice(0, -1))
+                          else if (
+                            window.confirm(
+                              'Hoàn tác toàn bộ báo cáo TCBS cuối cùng?',
+                            )
+                          )
+                            update(events.filter((r) => r.messageId !== id))
+                        }}
+                      >
+                        {events.at(-1)?.messageId
+                          ? 'Hoàn tác báo cáo cuối'
+                          : 'Hoàn tác dòng cuối'}
+                      </button>
+                    </div>
+                  </Dialog>
                   <a
-                    className="button secondary"
-                    download="portfolio.json"
+                    className="shortcut"
                     href={
-                      'data:application/json;charset=utf-8,' +
-                      encodeURIComponent(JSON.stringify(events))
+                      tab === 'perf'
+                        ? '/financial?view=portfolio'
+                        : '/financial?view=portfolio#perf'
                     }
                   >
-                    Tải sổ riêng tư
+                    {tab === 'perf'
+                      ? 'Vị thế và giao dịch →'
+                      : 'Hiệu suất và NAV →'}
                   </a>
-                  <label>
-                    Mở sổ (.json)
-                    <input
-                      type="file"
-                      accept=".json"
-                      onChange={(e) => read(e, true)}
-                    />
-                  </label>
-                  <button
-                    className="button secondary"
-                    disabled={!events.length}
-                    onClick={() => {
-                      const id = events.at(-1)?.messageId
-                      if (!id) update(events.slice(0, -1))
-                      else if (
-                        window.confirm(
-                          'Hoàn tác toàn bộ báo cáo TCBS cuối cùng?',
-                        )
-                      )
-                        update(events.filter((r) => r.messageId !== id))
-                    }}
-                  >
-                    {events.at(-1)?.messageId
-                      ? 'Hoàn tác báo cáo cuối'
-                      : 'Hoàn tác dòng cuối'}
-                  </button>
                 </div>
-                <ol>
-                  {events.map((r, i) => (
-                    <li key={i}>
-                      {r.day} · {r.source === 'tcbs' ? 'TCBS · ' : ''}
-                      {labels[r.kind]} {r.symbol}{' '}
-                      {['buy', 'sell'].includes(r.kind)
-                        ? r.qty +
-                          ' × ' +
-                          money(r.amount) +
-                          ' · phí/thuế ' +
-                          money(r.fee)
-                        : money(r.amount)}
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            </div>
+                {tab === 'perf' ? (
+                  <>
+                    {' '}
+                    <History
+                      goal={goal}
+                      events={events}
+                      marks={marks}
+                      today={today()}
+                      snapshot={snapshot}
+                      rows={history.rows}
+                      invalid={history.invalid}
+                      onChange={loadMarks}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Allocation
+                      events={events}
+                      ledger={{ rows, nav, cash, realized, income }}
+                      external={external}
+                    />
+                    <section>
+                      <h2>Vị thế · {snapshot?.session ?? 'Chưa nạp giá'}</h2>
+                      <p>
+                        Thiếu giá sẽ ẩn NAV. Nạp lại tệp giá sau khi sửa sổ.
+                      </p>
+                      {!rows.length ? (
+                        <p>Chưa có vị thế mở.</p>
+                      ) : (
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Mã</th>
+                              <th>CP</th>
+                              <th>Giá vốn/CP</th>
+                              <th>Giá trị (VND)</th>
+                              <th>Lãi/lỗ mở</th>
+                              <th>% NAV</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {rows.map((p) => (
+                              <tr key={p.symbol}>
+                                <td data-label="Mã">{p.symbol}</td>
+                                <td data-label="CP">{p.qty}</td>
+                                <td data-label="Giá vốn/CP">
+                                  {money(Math.round(p.cost / p.qty))}
+                                </td>
+                                <td data-label="Giá trị (VND)">
+                                  {money(p.value)}
+                                </td>
+                                <td data-label="Lãi/lỗ mở">
+                                  {p.value === null
+                                    ? '—'
+                                    : money(p.value - p.cost)}
+                                </td>
+                                <td data-label="% NAV">
+                                  {nav
+                                    ? ((100 * p.value) / nav).toLocaleString(
+                                        'vi-VN',
+                                        {
+                                          minimumFractionDigits: 2,
+                                          maximumFractionDigits: 2,
+                                        },
+                                      )
+                                    : '—'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </section>
+                    <details className="fold">
+                      <summary>Sổ giao dịch ({events.length})</summary>
+                      <ol>
+                        {events.map((r, i) => (
+                          <li key={i}>
+                            {r.day} · {r.source === 'tcbs' ? 'TCBS · ' : ''}
+                            {labels[r.kind]} {r.symbol}{' '}
+                            {['buy', 'sell'].includes(r.kind)
+                              ? r.qty +
+                                ' × ' +
+                                money(r.amount) +
+                                ' · phí/thuế ' +
+                                money(r.fee)
+                              : money(r.amount)}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </main>
       </div>

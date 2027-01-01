@@ -1,3 +1,5 @@
+import { Dialog } from './Dialog.jsx'
+import { usePeriodFilter } from './PeriodFilter.jsx'
 import { useState } from 'react'
 import { historyRows, performance } from './performance.js'
 import './performance.css'
@@ -61,6 +63,7 @@ export function Metrics({ result }) {
   )
 }
 export function History({
+  goal,
   marks,
   events,
   snapshot,
@@ -72,13 +75,9 @@ export function History({
   const [day, setDay] = useState('')
   const [index, setIndex] = useState('')
   const [error, setError] = useState('')
-  const [range, period] = useState('all')
+  const { period, selected, controls } = usePeriodFilter(events, rows, goal)
   const active = rows.length === marks.length
-  const start = rows.at(-1)?.day ?? ''
-  const cutoff =
-    range === 'all' ? null : Date.parse(start) - Number(range) * 86400000
-  const selected =
-    cutoff === null ? rows : rows.filter((r) => Date.parse(r.day) >= cutoff)
+  const start = selected.at(-1)?.day ?? ''
   const result = performance(events, selected)
   const max = Math.max(1, ...selected.map((r) => r.nav))
   const span = Math.max(1, Date.parse(start) - Date.parse(selected[0]?.day))
@@ -129,75 +128,139 @@ export function History({
   return (
     <section className="nav-history">
       <h2>Hiệu suất đầu tư</h2>
-      <p>
-        Chốt NAV từ sổ và giá đã nạp, hoặc bổ sung các phiên cũ bằng tệp giá
-        Omni. Mỗi phiên dùng giao dịch đến hết ngày đó.
-      </p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          try {
-            apply([
-              {
-                session,
-                prices: snapshot?.prices ?? {},
-                index:
-                  index === ''
-                    ? (marks.find((m) => m.session === session)?.index ?? null)
-                    : Number(index),
-              },
-            ])
-            setIndex('')
-          } catch (e) {
-            setError(e.message)
-          }
-        }}
-      >
+      <Dialog title="Chốt NAV và quản lý giá" trigger="Chốt NAV và nạp giá">
+        <p>
+          Chốt NAV từ sổ và giá đã nạp, hoặc bổ sung các phiên cũ bằng tệp giá
+          Omni. Mỗi phiên dùng giao dịch đến hết ngày đó.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            try {
+              apply([
+                {
+                  session,
+                  prices: snapshot?.prices ?? {},
+                  index:
+                    index === ''
+                      ? (marks.find((m) => m.session === session)?.index ??
+                        null)
+                      : Number(index),
+                },
+              ])
+              setIndex('')
+            } catch (e) {
+              setError(e.message)
+            }
+          }}
+        >
+          <label>
+            Ngày chốt
+            <input
+              type="date"
+              required
+              max={today}
+              value={session}
+              disabled={!!snapshot}
+              onChange={(e) => setDay(e.target.value)}
+            />
+          </label>
+          <label>
+            VN-Index (tùy chọn)
+            <input
+              type="number"
+              min="0.01"
+              step="any"
+              value={index}
+              onChange={(e) => setIndex(e.target.value)}
+            />
+          </label>
+          <button className="button primary" disabled={!events.length}>
+            Chốt NAV
+          </button>
+        </form>
         <label>
-          Ngày chốt
-          <input
-            type="date"
-            required
-            max={today}
-            value={session}
-            disabled={!!snapshot}
-            onChange={(e) => setDay(e.target.value)}
-          />
+          Nạp giá lịch sử (.json)
+          <input multiple type="file" accept=".json" onChange={upload} />
         </label>
-        <label>
-          VN-Index (tùy chọn)
-          <input
-            type="number"
-            min="0.01"
-            step="any"
-            value={index}
-            onChange={(e) => setIndex(e.target.value)}
-          />
-        </label>
-        <button className="button primary" disabled={!events.length}>
-          Chốt NAV
-        </button>
-      </form>
-      <label>
-        Nạp giá lịch sử (.json)
-        <input multiple type="file" accept=".json" onChange={upload} />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      {invalid && (
-        <p role="alert">{invalid} Sửa giá hoặc bỏ phiên không hợp lệ.</p>
-      )}
+        {error && <p role="alert">{error}</p>}
+        {invalid && (
+          <p role="alert">{invalid} Sửa giá hoặc bỏ phiên không hợp lệ.</p>
+        )}
+        <h3>Phiên đã chốt</h3>
+        <div className="close-list">
+          {marks
+            .map((m, i) => (
+              <div key={m.session}>
+                <span>
+                  {m.session} · {active ? fmt(rows[i].nav) + ' đ' : '—'}
+                </span>
+                <label>
+                  VN-Index
+                  <input
+                    aria-label={'VN-Index ngày ' + m.session}
+                    type="number"
+                    min="0.01"
+                    step="any"
+                    value={m.index ?? ''}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      if (value !== '' && !(+value > 0)) return
+                      onChange(
+                        marks.map((item) =>
+                          item === m
+                            ? {
+                                ...m,
+                                index: value === '' ? null : Number(value),
+                              }
+                            : item,
+                        ),
+                      )
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => {
+                    if (
+                      window.confirm('Bỏ phiên ' + m.session + ' khỏi lịch sử?')
+                    )
+                      onChange(marks.filter((item) => item !== m))
+                  }}
+                >
+                  Bỏ
+                </button>
+              </div>
+            ))
+            .reverse()}
+        </div>
+      </Dialog>
+      {invalid && <p role="alert">{invalid}</p>}
       {active && (
         <>
-          <label>
-            Kỳ xem
-            <select value={range} onChange={(e) => period(e.target.value)}>
-              <option value="all">Toàn bộ</option>
-              <option value="30">30 ngày</option>
-              <option value="90">90 ngày</option>
-              <option value="365">365 ngày</option>
-            </select>
-          </label>
+          {controls}
           <Metrics result={result} />
+          {period && (
+            <div className="scenario">
+              <div className="impact">
+                Lãi lỗ {fmt(period.profit)} đ · Kế hoạch {pct(period.benchmark)}
+                {goal.target && goal.useNav && goal.basis.investment && (
+                  <>
+                    {' '}
+                    · Đóng góp{' '}
+                    {period.points.toLocaleString('vi-VN', {
+                      maximumFractionDigits: 3,
+                    })}{' '}
+                    điểm phần trăm{' '}
+                    <a className="shortcut" href="/financial?view=fire">
+                      mục tiêu FIRE →
+                    </a>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
           {selected.length > 1 && (
             <>
               <h3>NAV theo ngày chốt (đã gồm nạp, rút)</h3>
@@ -236,51 +299,6 @@ export function History({
           )}
         </>
       )}
-      <h3>Phiên đã chốt</h3>
-      <div className="close-list">
-        {marks
-          .map((m, i) => (
-            <div key={m.session}>
-              <span>
-                {m.session} · {active ? fmt(rows[i].nav) + ' đ' : '—'}
-              </span>
-              <label>
-                VN-Index
-                <input
-                  aria-label={'VN-Index ngày ' + m.session}
-                  type="number"
-                  min="0.01"
-                  step="any"
-                  value={m.index ?? ''}
-                  onChange={(e) => {
-                    const value = e.target.value
-                    if (value !== '' && !(+value > 0)) return
-                    onChange(
-                      marks.map((item) =>
-                        item === m
-                          ? { ...m, index: value === '' ? null : Number(value) }
-                          : item,
-                      ),
-                    )
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => {
-                  if (
-                    window.confirm('Bỏ phiên ' + m.session + ' khỏi lịch sử?')
-                  )
-                    onChange(marks.filter((item) => item !== m))
-                }}
-              >
-                Bỏ
-              </button>
-            </div>
-          ))
-          .reverse()}
-      </div>
     </section>
   )
 }

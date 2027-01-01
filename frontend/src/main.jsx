@@ -7,16 +7,19 @@ import './style.css'
 const pages = {
   overview: 'Tổng quan',
   mail: 'Thư tài chính',
-  portfolio: 'Danh mục',
+  portfolio: 'Đầu tư',
+  fire: 'Mục tiêu FIRE',
 }
 function route() {
   const view = new URLSearchParams(location.search).get('view')
   return {
     page: new URLSearchParams(location.search).has('oauth')
       ? 'mail'
-      : Object.hasOwn(pages, view)
-        ? view
-        : 'overview',
+      : view === 'portfolio' && location.hash === '#fire'
+        ? 'fire'
+        : Object.hasOwn(pages, view)
+          ? view
+          : 'overview',
     tab: ['#fire', '#daily', '#perf'].includes(location.hash)
       ? location.hash.slice(1)
       : 'ledger',
@@ -25,7 +28,10 @@ function route() {
 function Hub() {
   const [{ page, tab }, setRoute] = useState(route)
   useEffect(() => {
-    const back = () => setRoute(route())
+    const back = () => {
+      document.querySelectorAll('dialog[open]').forEach((d) => d.close())
+      setRoute(route())
+    }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
@@ -33,8 +39,8 @@ function Hub() {
     document.title =
       (page === 'overview'
         ? 'Tổng quan tài chính'
-        : page === 'portfolio' && ['fire', 'perf'].includes(tab)
-          ? 'Mục tiêu FIRE'
+        : page === 'portfolio' && tab === 'daily'
+          ? 'TCBS Daily'
           : pages[page]) + ' · Personal Hub'
   }, [page, tab])
   function go(href) {
@@ -72,6 +78,23 @@ function Hub() {
             </span>
             Personal Hub
           </a>
+          <nav className="finance-nav" aria-label="Tài chính">
+            {[
+              ['overview', 'Tổng quan'],
+              ['portfolio', 'Đầu tư'],
+              ['fire', 'FIRE'],
+            ].map(([key, text]) => (
+              <a
+                key={key}
+                aria-current={page === key ? 'page' : undefined}
+                href={
+                  key === 'overview' ? '/financial' : '/financial?view=' + key
+                }
+              >
+                {text}
+              </a>
+            ))}
+          </nav>
           <a href={page === 'mail' ? '/financial' : '/financial?view=mail'}>
             {page === 'mail' ? 'Tổng quan' : 'Thư tài chính'}
           </a>

@@ -18,7 +18,7 @@ Tiền và vị thế cập nhật ngày giao dịch, chưa tính sức mua theo
 
 ## FIRE
 
-Mở Mục tiêu FIRE → Từ tài sản ròng đến vốn FIRE. Mặc định vốn FIRE bằng NAV đầu tư cộng tiền ngân hàng, trừ dư nợ và phần dự phòng nằm trong ngân hàng. Tài sản khác chỉ được tính khi chọn. Khi loại ngân hàng, dự phòng cũng đã được loại. Nhập số dư ngân hàng sau khi chuyển tiền vào danh mục để tránh ghi trùng. Chỉ ghi nợ chưa khấu trừ trong NAV. Kiểm tra các lựa chọn này khi mở sổ cũ lần đầu.
+Mở FIRE → Thiết lập FIRE → Từ tài sản ròng đến vốn FIRE. Mặc định vốn FIRE bằng NAV đầu tư cộng tiền ngân hàng, trừ dư nợ và phần dự phòng nằm trong ngân hàng. Tài sản khác chỉ được tính khi chọn. Khi loại ngân hàng, dự phòng cũng đã được loại. Nhập số dư ngân hàng sau khi chuyển tiền vào danh mục để tránh ghi trùng. Chỉ ghi nợ chưa khấu trừ trong NAV. Kiểm tra các lựa chọn này khi mở sổ cũ lần đầu.
 
 Trong Điều chỉnh mục tiêu và mức góp, mục tiêu bằng chi tiêu tháng nhân 12 chia tỷ lệ rút năm. Bỏ chọn dùng tài sản ròng để mô phỏng với vốn riêng. Lưu thay đổi ghi các giả định cơ sở cùng sổ vào SQLite. Thiết lập thử nghiệm của kịch bản giảm giá chỉ tồn tại trong phiên.
 
@@ -40,7 +40,7 @@ Lương là dòng thu nhập. Phần còn lại nằm trong số dư ngân hàng
 
 ## Hiệu suất và dự phóng
 
-Trong Mục tiêu FIRE → Hiệu suất đầu tư và lịch sử NAV, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Nhập điểm đóng cửa VN-Index đầu và cuối kỳ nếu cần so sánh. Xác nhận trước khi thay một phiên. Nhấn Lưu thay đổi trước khi đóng trang.
+Trong Đầu tư → Hiệu suất và NAV → Chốt NAV và nạp giá, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Nhập điểm đóng cửa VN-Index đầu và cuối kỳ nếu cần so sánh. Xác nhận trước khi thay một phiên. Nhấn Lưu thay đổi trước khi đóng trang.
 
 Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho một thư mục, chưa gom nhiều tài khoản. Sổ và giá chốt được lưu cùng giao dịch cơ sở dữ liệu và kiểm tra phiên bản trước khi ghi. Khi có xung đột giữa các tab, xuất sổ tạm trước khi tải lại để đối chiếu. NAV được tính lại từ giá và sổ, nên điều chỉnh giao dịch quá khứ cũng điều chỉnh lịch sử. Không có lịch tự lấy giá. Để trống giá khi chỉ giữ tiền. Không dùng giá đã điều chỉnh cổ tức nếu sổ đã ghi cổ tức tương ứng.
 
@@ -49,12 +49,19 @@ Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho m�
 - TWR nhân các hệ số (NAV cuối trừ dòng tiền ròng cuối ngày) chia NAV đầu. Phải có giá từng ngày phát sinh dòng tiền ròng và NAV đầu mỗi đoạn phải dương. VN-Index là chỉ số giá, không bao gồm cổ tức. So sánh theo cùng hai ngày với TWR cả kỳ.
 - Hiệu suất cho phép chọn khoảng xem. FIRE dùng toàn bộ lịch sử đã chốt. Kịch bản kế hoạch giữ nguyên lợi suất nhập tay. Theo hiệu suất dùng TWR quy năm hoặc XIRR, có tùy chọn dùng mẫu dưới 365 ngày. Mô phỏng không chạy nếu lợi suất ngoài phạm vi trên -100% đến 100% hoặc kết quả vượt giới hạn tính toán.
 - Kịch bản giảm giả định phần vốn đầu tư giảm ngay 30%, giá danh nghĩa hồi đều theo lãi kép trong 24 tháng, rồi quay về lợi suất kế hoạch. Có thể thay hai tham số. Tỷ trọng đầu tư bằng NAV được chọn chia vốn FIRE, giới hạn 100%. Khoản góp mới phân bổ theo cùng tỷ trọng. Phần ngoài đầu tư áp dụng lợi suất kế hoạch. Mô phỏng vốn riêng giả định toàn bộ vốn chịu cú giảm. Đây là giả định, không phải dữ liệu tái hiện năm 2022.
-- Trong FIRE, chọn phiên đầu, phiên cuối và nhóm theo tháng, quý, năm hoặc toàn khoảng. Phiên đầu là số dư gốc. Các kỳ kế tiếp bắt đầu từ phiên cuối của kỳ trước. Nếu thiếu cả một kỳ, nhãn “Nhiều kỳ” chỉ toàn khoảng giữa các mốc quan sát. Đọc ngày hiển thị để nhận biết kỳ thiếu phiên. Lãi lỗ bằng NAV cuối trừ NAV đầu trừ nạp ròng. Chia cho mục tiêu FIRE hiện tại rồi nhân 100 để tính số điểm phần trăm đóng góp. TWR và lợi suất kế hoạch cùng kỳ dùng khoảng ngày thực tế. Mục tiêu vẫn lấy theo thiết lập hiện tại.
+- Trong FIRE hoặc Đầu tư → Hiệu suất và NAV, chọn phiên đầu, phiên cuối và nhóm theo tháng, quý, năm hoặc toàn khoảng. Phiên đầu là số dư gốc. Các kỳ kế tiếp bắt đầu từ phiên cuối của kỳ trước. Nếu thiếu cả một kỳ, nhãn “Nhiều kỳ” chỉ toàn khoảng giữa các mốc quan sát. Đọc ngày hiển thị để nhận biết kỳ thiếu phiên. Lãi lỗ bằng NAV cuối trừ NAV đầu trừ nạp ròng. Chia cho mục tiêu FIRE hiện tại rồi nhân 100 để tính số điểm phần trăm đóng góp. TWR và lợi suất kế hoạch cùng kỳ dùng khoảng ngày thực tế. Mục tiêu vẫn lấy theo thiết lập hiện tại.
 - Lợi nhuận kế hoạch áp dụng lợi suất danh nghĩa đã nhập với cùng ngày nạp, rút. Để ước tính số tháng sớm hoặc muộn, thay lãi thực tế bằng lãi kế hoạch trong vốn FIRE hiện tại, giữ nguyên các khoản khác và giả định tương lai. Chỉ so tháng khi NAV cuối kỳ khớp ngày và giá trị hiện tại, cả hai dự phóng đều đạt mục tiêu.
 
 ## Đóng góp và dự báo FIRE
 
-- Vào Ghi số dư cá nhân theo phiên NAV, chọn ngày, ghi tiền ngân hàng, tài sản khác, dư nợ và dự phòng trong ngân hàng. Bấm Lưu thay đổi. Các số dư lịch sử được lưu theo ngày trong financial.goals, độc lập với số dư hiện tại trên Tổng quan. Nếu bỏ phiên rồi chốt lại đúng ngày đó, số dư đã ghi cho ngày đó vẫn còn. Kiểm tra lại khi điều chỉnh sổ.
+- Vào FIRE → Ghi số dư theo phiên, chọn ngày, ghi tiền ngân hàng, tài sản khác, dư nợ và dự phòng trong ngân hàng. Bấm Lưu thay đổi. Các số dư lịch sử được lưu theo ngày trong financial.goals, độc lập với số dư hiện tại trên Tổng quan. Nếu bỏ phiên rồi chốt lại đúng ngày đó, số dư đã ghi cho ngày đó vẫn còn. Kiểm tra lại khi điều chỉnh sổ.
 - Mở So sánh các kỳ và nguồn đóng góp. Mỗi cột tách lãi lỗ, dòng tiền và biến động khác theo quy tắc FIRE hiện tại. Dòng tiền bằng nạp ròng cộng thay đổi tiền ngân hàng được tính vào FIRE. Chuyển tiền nội bộ tự triệt tiêu khi cả hai tài khoản được chọn. Dòng tiền có thể gồm lãi ngân hàng và các khoản thu chi khác. Phần còn lại phản ánh thay đổi tài sản khác đủ điều kiện, nợ và dự phòng. Thiếu số dư hai đầu kỳ thì chỉ hiển thị kết quả đầu tư.
 - Đường kế hoạch bắt đầu từ vốn FIRE đầu khoảng đã chọn, dùng lợi suất danh nghĩa theo ngày thực tế trên cơ sở 365 ngày và mức góp hiện tại tăng theo lạm phát mỗi tháng. Góp vào ngày tương ứng mỗi tháng hoặc cuối tháng nếu thiếu ngày. Hai đường cùng chia cho mục tiêu hiện tại. Đây là phép so sánh theo giả định hôm nay, chưa lưu các phiên bản kế hoạch trước đây.
 - Mở Dự báo FIRE, nhập số tháng nguyên trong kỳ dự phóng đã cấu hình. Dự báo bắt đầu từ vốn hiện tại và dùng sức mua hôm nay. Tăng trưởng thực bằng vốn cuối trừ vốn đầu và góp ròng. Khi thiếu vốn, mô phỏng dừng. Đổi khoảng lịch sử không tự thay lợi suất dự báo. Bộ lọc và mốc xem dự báo chỉ áp dụng trong phiên.
+
+## Điều hướng
+
+- Tổng quan ở `/financial`. Bấm thẻ tài sản ròng để chỉnh số dư hiện tại. Biểu đồ dùng các phiên đã ghi đủ số dư, so sánh phiên mới nhất với phiên cuối tháng liền trước. Thẻ số dư hiện tại có thể khác điểm cuối biểu đồ nếu bạn chưa ghi số dư lịch sử tương ứng.
+- Đầu tư ở `/financial?view=portfolio`. Mở Ghi giao dịch, Sổ và giá Omni hoặc Nhập từ TCBS Daily. Bấm Tiền mặt và cổ phiếu để xem phân bổ, lãi lỗ và cổ tức. Hiệu suất và NAV ở `/financial?view=portfolio#perf`.
+- FIRE ở `/financial?view=fire`. Liên kết cũ `/financial?view=portfolio#fire` vẫn mở trang này. Mục Thiết lập FIRE chứa cả quy tắc tài sản lẫn giả định dự phóng.
+- Thư tài chính → Đồng bộ Gmail mở phần kết nối và đồng bộ. Với các thay đổi trong sổ và mục tiêu, đóng hộp thoại rồi bấm Lưu thay đổi để ghi vào SQLite.

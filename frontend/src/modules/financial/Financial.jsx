@@ -1,3 +1,4 @@
+import { Dialog } from './Dialog.jsx'
 import { MailTrades } from './Daily.jsx'
 import { useEffect, useRef, useState } from 'react'
 
@@ -199,11 +200,12 @@ export function Financial() {
     <main className="workspace">
       <header className="page-header">
         <div><h1>Thư tài chính</h1><p>Đồng bộ và xem thư Gmail đã lưu.</p></div>
+<Dialog title="Kết nối và đồng bộ Gmail" trigger="Đồng bộ Gmail">
         <button className="button primary" onClick={() => action('sync')}
           disabled={!connected || Boolean(pending) || Boolean(view?.config_error)}>
           {pending === 'sync' ? 'Đang đồng bộ…' : 'Đồng bộ Gmail'}
         </button>
-      </header>
+
 
       <section className="panel connection" aria-label="Kết nối Gmail">
         <div>
@@ -215,6 +217,9 @@ export function Financial() {
         </button>
       </section>
 
+{notice && <p role="status">{notice}</p>}
+ {(actionError || view?.config_error) && <p role="alert">{actionError || view.config_error}</p>}
+ </Dialog></header>
       {notice && <p className="notice" role="status">{notice}</p>}
       {(actionError || view?.config_error) && <p className="error" role="alert">{actionError || view.config_error}</p>}
 

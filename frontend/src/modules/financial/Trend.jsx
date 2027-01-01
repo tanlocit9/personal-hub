@@ -1,3 +1,4 @@
+import { Dialog } from './Dialog.jsx'
 import { useState, useRef, useEffect } from 'react'
 import { breakdown, historicBalance, plannedBalance } from './attribution.js'
 import { percentage } from './goals.js'
@@ -10,52 +11,56 @@ export function HistoryBalances({ rows, values, set, rules }) {
   if (!row) return null
   const b = historicBalance(row.day, row.nav, values, rules)
   return (
-    <details className="fold records">
-      <summary>Ghi số dư cá nhân theo phiên NAV</summary>
-      <p>
-        Nhập số dư cuối ngày, ghi 0 nếu không có. Nhấn Lưu thay đổi để giữ lịch
-        sử. Các số này chỉ dùng cho thống kê quá khứ.
-      </p>
-      <div className="fire-fields">
-        <label>
-          Ngày ghi số dư
-          <select value={row.day} onChange={(e) => choose(e.target.value)}>
-            {rows.map((r) => (
-              <option key={r.day}>{r.day}</option>
-            ))}
-          </select>
-        </label>
-        {Object.entries({
-          bank: 'Ngân hàng',
-          other: 'Tài sản khác',
-          debt: 'Dư nợ',
-          reserve: 'Dự phòng trong ngân hàng',
-        }).map(([k, title]) => {
-          const key = row.day + '.' + k
-          return (
-            <label key={key}>
-              {title} (đ)
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={values[key] ?? ''}
-                onChange={(e) => set({ ...values, [key]: e.target.value })}
-              />
-            </label>
-          )
-        })}
+    <Dialog
+      title="Ghi số dư cá nhân theo phiên NAV"
+      trigger="Ghi số dư theo phiên"
+    >
+      <div className="records">
+        <p>
+          Nhập số dư cuối ngày, ghi 0 nếu không có. Nhấn Lưu thay đổi để giữ
+          lịch sử. Các số này chỉ dùng cho thống kê quá khứ.
+        </p>
+        <div className="fire-fields">
+          <label>
+            Ngày ghi số dư
+            <select value={row.day} onChange={(e) => choose(e.target.value)}>
+              {rows.map((r) => (
+                <option key={r.day}>{r.day}</option>
+              ))}
+            </select>
+          </label>
+          {Object.entries({
+            bank: 'Ngân hàng',
+            other: 'Tài sản khác',
+            debt: 'Dư nợ',
+            reserve: 'Dự phòng trong ngân hàng',
+          }).map(([k, title]) => {
+            const key = row.day + '.' + k
+            return (
+              <label key={key}>
+                {title} (đ)
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={values[key] ?? ''}
+                  onChange={(e) => set({ ...values, [key]: e.target.value })}
+                />
+              </label>
+            )
+          })}
+        </div>
+        <p>
+          Vốn FIRE theo quy tắc hiện tại ·{' '}
+          {b.eligible == null
+            ? 'Chưa đủ số dư hợp lệ'
+            : amount(b.eligible) + ' đ'}
+        </p>
+        {b.reserveError && (
+          <p role="alert">Kiểm tra dự phòng và số dư ngân hàng của phiên.</p>
+        )}
       </div>
-      <p>
-        Vốn FIRE theo quy tắc hiện tại ·{' '}
-        {b.eligible == null
-          ? 'Chưa đủ số dư hợp lệ'
-          : amount(b.eligible) + ' đ'}
-      </p>
-      {b.reserveError && (
-        <p role="alert">Kiểm tra dự phòng và số dư ngân hàng của phiên.</p>
-      )}
-    </details>
+    </Dialog>
   )
 }
 
