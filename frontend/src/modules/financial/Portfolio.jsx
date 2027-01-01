@@ -3,6 +3,8 @@ import { valueLedger } from './ledger.js'
 import './portfolio.css'
 import { Fire } from './Fire.jsx'
 import { Daily } from './Daily.jsx'
+import { Overview } from './Overview.jsx'
+
 const labels = {
   deposit: 'Nạp vốn',
   withdraw: 'Rút vốn',
@@ -15,10 +17,9 @@ const today = () =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
     new Date(),
   )
-export function Portfolio() {
-  const [tab, setTab] = useState(
-    location.hash === '#daily' ? 'daily' : 'ledger',
-  )
+
+export function Portfolio({ page, tab, setTab }) {
+  const [external, setExternal] = useState({ bank: '', other: '', debt: '' })
   const [events, setEvents] = useState([])
   const [snapshot, setSnapshot] = useState(null)
   const [kind, setKind] = useState('deposit')
@@ -84,215 +85,234 @@ export function Portfolio() {
     }
   }
   return (
-    <main className="workspace portfolio">
-      <header className="page-header">
-        <div>
-          <h1>Danh mục đầu tư</h1>
-          <p>
-            VND · Sổ tạm trong bộ nhớ. Tải sổ trước khi rời trang. Chỉ ghi giao
-            dịch đã khớp và tiền thực nhận.
-          </p>
-        </div>
-      </header>
-      <div className="balances">
-        {Object.entries({
-          'Tiền mặt': cash,
-          'Lãi/lỗ đã chốt': realized,
-          'Cổ tức': income,
-          NAV: nav,
-        }).map(([key, n]) => (
-          <div key={key}>
-            {key}
-            <strong>{money(n)}</strong>
+    <>
+      {page === 'overview' && (
+        <Overview
+          ledger={{ rows, nav, cash, realized, income }}
+          events={events}
+          session={snapshot?.session}
+          external={external}
+          setExternal={setExternal}
+        />
+      )}
+      <main hidden={page !== 'portfolio'} className="workspace portfolio">
+        <header className="page-header">
+          <div>
+            <h1>Danh mục đầu tư</h1>
+            <p>
+              VND · Sổ tạm trong bộ nhớ. Tải sổ trước khi rời trang. Chỉ ghi
+              giao dịch đã khớp và tiền thực nhận.
+            </p>
           </div>
-        ))}
-      </div>
-      <nav aria-label="Đầu tư" className="investment-tabs">
-        {Object.entries({
-          ledger: 'Sổ giao dịch',
-          daily: 'TCBS Daily',
-          fire: 'FIRE',
-        }).map(([key, label]) => (
-          <button
-            type="button"
-            key={key}
-            className={'button ' + (tab === key ? 'primary' : 'secondary')}
-            aria-pressed={tab === key}
-            onClick={() => {
-              setError('')
-              setTab(key)
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-      {error && <p role="alert">{error}</p>}
-      <div hidden={tab !== 'fire'}>
-        <Fire nav={nav} marked={events.length > 0} />
-      </div>
-      {tab === 'daily' && <Daily events={events} update={update} />}
-      <div hidden={tab !== 'ledger'}>
-        <section>
-          <h2>Ghi giao dịch</h2>
-          <form onSubmit={add}>
-            <label>
-              Ngày
-              <input
-                type="date"
-                name="day"
-                required
-                defaultValue={today()}
-                max={today()}
-              />
-            </label>
-            <label>
-              Loại
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                {Object.entries(labels).map(([k, l]) => (
-                  <option key={k} value={k}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {(trade || kind === 'dividend') && (
+        </header>
+        <div className="balances">
+          {Object.entries({
+            'Tiền mặt': cash,
+            'Lãi/lỗ đã chốt': realized,
+            'Cổ tức': income,
+            NAV: nav,
+          }).map(([key, n]) => (
+            <div key={key}>
+              {key}
+              <strong>{money(n)}</strong>
+            </div>
+          ))}
+        </div>
+        <nav aria-label="Đầu tư" className="investment-tabs">
+          {Object.entries({
+            ledger: 'Sổ giao dịch',
+            daily: 'TCBS Daily',
+            fire: 'FIRE',
+          }).map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              className={'button ' + (tab === key ? 'primary' : 'secondary')}
+              aria-pressed={tab === key}
+              onClick={() => {
+                setError('')
+                setTab(key)
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        {error && <p role="alert">{error}</p>}
+        <div hidden={tab !== 'fire'}>
+          <Fire nav={nav} marked={events.length > 0} />
+        </div>
+        {page === 'portfolio' && tab === 'daily' && (
+          <Daily events={events} update={update} />
+        )}
+        <div hidden={tab !== 'ledger'}>
+          <section>
+            <h2>Ghi giao dịch</h2>
+            <form onSubmit={add}>
               <label>
-                Mã
-                <input required name="symbol" maxLength={10} />
-              </label>
-            )}
-            {trade && (
-              <label>
-                Số CP
-                <input type="number" required name="qty" min="100" step="100" />
-              </label>
-            )}
-            <label>
-              {trade ? 'Giá/CP' : 'Số tiền'}
-              <input type="number" required min="1" name="amount" />
-            </label>
-            {trade && (
-              <label>
-                Tổng phí và thuế
+                Ngày
                 <input
-                  type="number"
-                  name="fee"
+                  type="date"
+                  name="day"
                   required
-                  min="0"
-                  defaultValue="0"
+                  defaultValue={today()}
+                  max={today()}
                 />
               </label>
-            )}
-            <button className="button primary">Ghi sổ</button>
-          </form>
-        </section>
-        <section>
-          <h2>Vị thế · {snapshot?.session ?? 'Chưa nạp giá'}</h2>
-          <p>Thiếu giá sẽ ẩn NAV. Nạp lại tệp giá sau khi sửa sổ.</p>
-          {!rows.length ? (
-            <p>Chưa có vị thế mở.</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã</th>
-                  <th>CP</th>
-                  <th>Giá vốn/CP</th>
-                  <th>Giá trị (VND)</th>
-                  <th>Lãi/lỗ mở</th>
-                  <th>% NAV</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((p) => (
-                  <tr key={p.symbol}>
-                    <td data-label="Mã">{p.symbol}</td>
-                    <td data-label="CP">{p.qty}</td>
-                    <td data-label="Giá vốn/CP">
-                      {money(Math.round(p.cost / p.qty))}
-                    </td>
-                    <td data-label="Giá trị (VND)">{money(p.value)}</td>
-                    <td data-label="Lãi/lỗ mở">
-                      {p.value === null ? '—' : money(p.value - p.cost)}
-                    </td>
-                    <td data-label="% NAV">
-                      {nav
-                        ? ((100 * p.value) / nav).toLocaleString('vi-VN', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })
-                        : '—'}
-                    </td>
+              <label>
+                Loại
+                <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                  {Object.entries(labels).map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(trade || kind === 'dividend') && (
+                <label>
+                  Mã
+                  <input required name="symbol" maxLength={10} />
+                </label>
+              )}
+              {trade && (
+                <label>
+                  Số CP
+                  <input
+                    type="number"
+                    required
+                    name="qty"
+                    min="100"
+                    step="100"
+                  />
+                </label>
+              )}
+              <label>
+                {trade ? 'Giá/CP' : 'Số tiền'}
+                <input type="number" required min="1" name="amount" />
+              </label>
+              {trade && (
+                <label>
+                  Tổng phí và thuế
+                  <input
+                    type="number"
+                    name="fee"
+                    required
+                    min="0"
+                    defaultValue="0"
+                  />
+                </label>
+              )}
+              <button className="button primary">Ghi sổ</button>
+            </form>
+          </section>
+          <section>
+            <h2>Vị thế · {snapshot?.session ?? 'Chưa nạp giá'}</h2>
+            <p>Thiếu giá sẽ ẩn NAV. Nạp lại tệp giá sau khi sửa sổ.</p>
+            {!rows.length ? (
+              <p>Chưa có vị thế mở.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã</th>
+                    <th>CP</th>
+                    <th>Giá vốn/CP</th>
+                    <th>Giá trị (VND)</th>
+                    <th>Lãi/lỗ mở</th>
+                    <th>% NAV</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <label>
-            Nạp giá Omni (.json)
-            <input
-              type="file"
-              accept=".json"
-              onChange={(e) => read(e, false)}
-            />
-          </label>
-        </section>
-        <section>
-          <h2>Sổ giao dịch ({events.length})</h2>
-          <div className="ledger-actions">
-            <a
-              className="button secondary"
-              download="portfolio.json"
-              href={
-                'data:application/json;charset=utf-8,' +
-                encodeURIComponent(JSON.stringify(events))
-              }
-            >
-              Tải sổ riêng tư
-            </a>
+                </thead>
+                <tbody>
+                  {rows.map((p) => (
+                    <tr key={p.symbol}>
+                      <td data-label="Mã">{p.symbol}</td>
+                      <td data-label="CP">{p.qty}</td>
+                      <td data-label="Giá vốn/CP">
+                        {money(Math.round(p.cost / p.qty))}
+                      </td>
+                      <td data-label="Giá trị (VND)">{money(p.value)}</td>
+                      <td data-label="Lãi/lỗ mở">
+                        {p.value === null ? '—' : money(p.value - p.cost)}
+                      </td>
+                      <td data-label="% NAV">
+                        {nav
+                          ? ((100 * p.value) / nav).toLocaleString('vi-VN', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
+                          : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
             <label>
-              Mở sổ (.json)
+              Nạp giá Omni (.json)
               <input
                 type="file"
                 accept=".json"
-                onChange={(e) => read(e, true)}
+                onChange={(e) => read(e, false)}
               />
             </label>
-            <button
-              className="button secondary"
-              disabled={!events.length}
-              onClick={() => {
-                const id = events.at(-1)?.messageId
-                if (!id) update(events.slice(0, -1))
-                else if (
-                  window.confirm('Hoàn tác toàn bộ báo cáo TCBS cuối cùng?')
-                )
-                  update(events.filter((r) => r.messageId !== id))
-              }}
-            >
-              {events.at(-1)?.messageId
-                ? 'Hoàn tác báo cáo cuối'
-                : 'Hoàn tác dòng cuối'}
-            </button>
-          </div>
-          <ol>
-            {events.map((r, i) => (
-              <li key={i}>
-                {r.day} · {r.source === 'tcbs' ? 'TCBS · ' : ''}
-                {labels[r.kind]} {r.symbol}{' '}
-                {['buy', 'sell'].includes(r.kind)
-                  ? r.qty +
-                    ' × ' +
-                    money(r.amount) +
-                    ' · phí/thuế ' +
-                    money(r.fee)
-                  : money(r.amount)}
-              </li>
-            ))}
-          </ol>
-        </section>
-      </div>
-    </main>
+          </section>
+          <section>
+            <h2>Sổ giao dịch ({events.length})</h2>
+            <div className="ledger-actions">
+              <a
+                className="button secondary"
+                download="portfolio.json"
+                href={
+                  'data:application/json;charset=utf-8,' +
+                  encodeURIComponent(JSON.stringify(events))
+                }
+              >
+                Tải sổ riêng tư
+              </a>
+              <label>
+                Mở sổ (.json)
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={(e) => read(e, true)}
+                />
+              </label>
+              <button
+                className="button secondary"
+                disabled={!events.length}
+                onClick={() => {
+                  const id = events.at(-1)?.messageId
+                  if (!id) update(events.slice(0, -1))
+                  else if (
+                    window.confirm('Hoàn tác toàn bộ báo cáo TCBS cuối cùng?')
+                  )
+                    update(events.filter((r) => r.messageId !== id))
+                }}
+              >
+                {events.at(-1)?.messageId
+                  ? 'Hoàn tác báo cáo cuối'
+                  : 'Hoàn tác dòng cuối'}
+              </button>
+            </div>
+            <ol>
+              {events.map((r, i) => (
+                <li key={i}>
+                  {r.day} · {r.source === 'tcbs' ? 'TCBS · ' : ''}
+                  {labels[r.kind]} {r.symbol}{' '}
+                  {['buy', 'sell'].includes(r.kind)
+                    ? r.qty +
+                      ' × ' +
+                      money(r.amount) +
+                      ' · phí/thuế ' +
+                      money(r.fee)
+                    : money(r.amount)}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      </main>
+    </>
   )
 }

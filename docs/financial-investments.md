@@ -25,3 +25,11 @@ Dự phóng theo tháng, lãi suất thực bằng (1 + lợi suất danh nghĩa
 ## Kiểm tra
 
 Chạy `cargo test --locked` từ gốc và `node --test src/modules/financial/*.test.js` từ frontend. Dùng dữ liệu giả khi kiểm tra hoặc chụp giao diện.
+
+## Tổng quan tài chính
+
+Chọn Tổng quan hoặc mở /financial?view=overview. Sổ, giá và giả định FIRE được giữ khi chuyển màn hình trong cùng phiên giao diện. Tải lại trang hoặc rời ứng dụng sẽ mất dữ liệu tạm. Tệp JSON của sổ chỉ lưu giao dịch. Giá, số dư ngoài sổ và giả định FIRE cần nhập lại.
+
+NAV đầu tư gồm tiền mặt trong sổ và giá trị cổ phiếu theo giá đóng cửa đã nhập. Lãi lỗ gồm phần đã chốt, phần đang giữ và cổ tức đã nhận. Dòng tiền nạp và rút vốn được hiển thị riêng. Khi thiếu giá, kiểm tra danh sách mã cần bổ sung ở đầu trang.
+
+Tài sản ròng cá nhân cộng thêm số dư ngân hàng và tài sản ngoài sổ, trừ dư nợ hiện tại. Nhập cả ba khoản theo cùng ngày, ghi 0 khi không phát sinh. Sao kê không tự động thay thế dư nợ hiện tại vì có thể đã phát sinh thanh toán. Vốn FIRE vẫn do người dùng xác định riêng.

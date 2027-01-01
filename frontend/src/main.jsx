@@ -1,25 +1,91 @@
+import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Financial } from './modules/financial/Financial.jsx'
 import { Portfolio } from './modules/financial/Portfolio.jsx'
 import './style.css'
 
-const portfolio = new URLSearchParams(location.search).get('view') === 'portfolio'
-
-if (portfolio) document.title = 'Danh mục đầu tư · Personal Hub'
-
+const pages = {
+  overview: 'Tổng quan',
+  mail: 'Thư tài chính',
+  portfolio: 'Danh mục',
+}
+function route() {
+  const view = new URLSearchParams(location.search).get('view')
+  return {
+    page: Object.hasOwn(pages, view) ? view : 'mail',
+    tab: ['#fire', '#daily'].includes(location.hash)
+      ? location.hash.slice(1)
+      : 'ledger',
+  }
+}
 function Hub() {
+  const [{ page, tab }, setRoute] = useState(route)
+  useEffect(() => {
+    const back = () => setRoute(route())
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
+  useEffect(() => {
+    document.title =
+      (page === 'overview' ? 'Tổng quan tài chính' : pages[page]) +
+      ' · Personal Hub'
+  }, [page])
+  function go(href) {
+    if (href === location.pathname + location.search + location.hash) return
+    history.pushState(null, '', href)
+    setRoute(route())
+    window.scrollTo(0, 0)
+  }
+  function navigate(e) {
+    const link = e.target.closest('a')
+    if (
+      !link ||
+      link.target ||
+      link.hasAttribute('download') ||
+      link.origin !== location.origin ||
+      link.pathname !== '/financial' ||
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    )
+      return
+    e.preventDefault()
+    go(link.pathname + link.search + link.hash)
+  }
   return (
-    <div className="hub">
+    <div className="hub" onClick={navigate}>
       <aside className="sidebar">
-        <a className="brand" href="/financial"><span className="brand-mark" aria-hidden="true">P</span>Personal Hub</a>
+        <a className="brand" href="/financial?view=overview">
+          <span className="brand-mark" aria-hidden="true">
+            P
+          </span>
+          Personal Hub
+        </a>
         <nav aria-label="Module">
-          <a className="module-link" href="/financial" aria-current={portfolio ? undefined : "page"}>Tài chính</a>
-          <a className="module-link" href="/financial?view=portfolio" aria-current={portfolio ? "page" : undefined}>Danh mục</a>
+          {Object.entries(pages).map(([key, label]) => (
+            <a
+              key={key}
+              className="module-link"
+              href={key === 'mail' ? '/financial' : '/financial?view=' + key}
+              aria-current={page === key ? 'page' : undefined}
+            >
+              {label}
+            </a>
+          ))}
         </nav>
       </aside>
-      {portfolio ? <Portfolio /> : <Financial />}
+      {page === 'mail' && <Financial />}
+      <Portfolio
+        page={page}
+        tab={tab}
+        setTab={(key) =>
+          go('/financial?view=portfolio' + (key === 'ledger' ? '' : '#' + key))
+        }
+      />
     </div>
   )
 }
-
 createRoot(document.getElementById('root')).render(<Hub />)
