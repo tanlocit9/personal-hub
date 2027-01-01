@@ -1,3 +1,4 @@
+import { Help } from './Help.jsx'
 import { useState } from 'react'
 import { performance } from './performance.js'
 import { project } from './fire.js'
@@ -110,13 +111,18 @@ export function Scenarios({
           hoạch.
         </p>
         <div className="fire-fields">
-          <label>
-            Lợi suất dùng mô phỏng
-            <select value={metric} onChange={(e) => choose(e.target.value)}>
+          <div>
+            <label htmlFor="market-metric">Lợi suất dùng mô phỏng</label>
+            <Help term="Lợi suất mô phỏng" />
+            <select
+              id="market-metric"
+              value={metric}
+              onChange={(e) => choose(e.target.value)}
+            >
               <option value="twr">TWR quy năm</option>
               <option value="xirr">XIRR</option>
             </select>
-          </label>
+          </div>
           <label>
             Mức giảm (%)
             <input

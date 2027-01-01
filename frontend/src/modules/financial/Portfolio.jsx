@@ -1,3 +1,4 @@
+import { Help } from './Help.jsx'
 import { Dialog } from './Dialog.jsx'
 import React, { useState, useEffect, useMemo } from 'react'
 import { valueLedger } from './ledger.js'
@@ -273,6 +274,11 @@ export function Portfolio({ page, tab }) {
                 : tab === 'daily'
                   ? 'TCBS Daily'
                   : 'Danh mục đầu tư'}
+              {isFire ? (
+                <Help term="FIRE" />
+              ) : tab === 'daily' ? (
+                <Help term="TCBS Daily" />
+              ) : null}
             </h1>
           </header>
           {!isFire && (
@@ -287,6 +293,7 @@ export function Portfolio({ page, tab }) {
                 }).map(([key, n]) => (
                   <div key={key}>
                     {key}
+                    <Help term={key} />
                     <strong>{money(n)}</strong>
                   </div>
                 ))}
@@ -354,7 +361,7 @@ export function Portfolio({ page, tab }) {
                       )}
                       {trade && (
                         <label>
-                          Số CP
+                          Số cổ phiếu
                           <input
                             type="number"
                             required
@@ -466,30 +473,51 @@ export function Portfolio({ page, tab }) {
                           <thead>
                             <tr>
                               <th>Mã</th>
-                              <th>CP</th>
-                              <th>Giá vốn/CP</th>
+                              <th>Số cổ phiếu</th>
+                              <th>
+                                Giá vốn/CP
+                                <Help term="Giá vốn/CP" />
+                              </th>
                               <th>Giá trị (VND)</th>
-                              <th>Lãi/lỗ mở</th>
-                              <th>% NAV</th>
+                              <th>
+                                Lãi/lỗ mở
+                                <Help term="Lãi/lỗ mở" />
+                              </th>
+                              <th>
+                                % NAV
+                                <Help term="% NAV" />
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
                             {rows.map((p) => (
                               <tr key={p.symbol}>
                                 <td data-label="Mã">{p.symbol}</td>
-                                <td data-label="CP">{p.qty}</td>
+                                <td data-label="Số cổ phiếu">{p.qty}</td>
                                 <td data-label="Giá vốn/CP">
+                                  <span className="position-label">
+                                    Giá vốn/CP
+                                    <Help term="Giá vốn/CP" />
+                                  </span>
                                   {money(Math.round(p.cost / p.qty))}
                                 </td>
                                 <td data-label="Giá trị (VND)">
                                   {money(p.value)}
                                 </td>
                                 <td data-label="Lãi/lỗ mở">
+                                  <span className="position-label">
+                                    Lãi/lỗ mở
+                                    <Help term="Lãi/lỗ mở" />
+                                  </span>
                                   {p.value === null
                                     ? '—'
                                     : money(p.value - p.cost)}
                                 </td>
                                 <td data-label="% NAV">
+                                  <span className="position-label">
+                                    % NAV
+                                    <Help term="% NAV" />
+                                  </span>
                                   {nav
                                     ? ((100 * p.value) / nav).toLocaleString(
                                         'vi-VN',

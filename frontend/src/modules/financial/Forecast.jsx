@@ -1,3 +1,4 @@
+import { Help } from './Help.jsx'
 import { useState } from 'react'
 import { forecastAt } from './attribution.js'
 import { percentage } from './goals.js'
@@ -51,6 +52,7 @@ export function Forecast({ goal }) {
             }).map(([k, v]) => (
               <div key={k}>
                 {k}
+                <Help term={k} />
                 <strong>{v}</strong>
               </div>
             ))}

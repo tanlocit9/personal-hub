@@ -1,3 +1,4 @@
+import { Hint } from './Help.jsx'
 import { useEffect, useRef, useState } from 'react'
 
 const storageKey = 'financial.sidebar.compact'
@@ -69,6 +70,40 @@ export function Navigation({ page, tab }) {
   const toggleLabel = compact ? 'Mở rộng menu' : 'Thu gọn menu'
   const current =
     page === 'portfolio' && ['daily', 'perf'].includes(tab) ? tab : page
+  const [expanded, setExpanded] = useState(true)
+  useEffect(() => {
+    if (current === 'perf' || current === 'daily') setExpanded(true)
+  }, [current])
+  function link([key, label, path]) {
+    const item = (
+      <a
+        key={key}
+        aria-label={label}
+        className={path ? 'nav-main' : 'nav-child'}
+        aria-current={current === key ? 'page' : undefined}
+        href={
+          key === 'overview'
+            ? '/financial'
+            : '/financial?view=' + (path ? key : 'portfolio#' + key)
+        }
+      >
+        {path || compact ? (
+          <Icon path={path || childIcons[key]} />
+        ) : (
+          <span aria-hidden="true" />
+        )}
+        {!compact && label}
+      </a>
+    )
+    return compact ? (
+      <Hint side key={key} text={label}>
+        {item}
+      </Hint>
+    ) : (
+      item
+    )
+  }
+  const [home, invest, perf, daily, fire, mail] = items
   const brand = (
     <a className="brand" href="/financial">
       <span className="brand-mark" aria-hidden="true">
@@ -110,27 +145,34 @@ export function Navigation({ page, tab }) {
         )}
       </div>
       <nav id="financial-menu" aria-label="Tài chính" className="finance-nav">
-        {items.map(([key, label, path]) => (
-          <a
-            key={key}
-            title={compact ? label : undefined}
-            aria-label={label}
-            className={path ? 'nav-main' : 'nav-child'}
-            aria-current={current === key ? 'page' : undefined}
-            href={
-              key === 'overview'
-                ? '/financial'
-                : '/financial?view=' + (path ? key : 'portfolio#' + key)
-            }
-          >
-            {path || compact ? (
-              <Icon path={path || childIcons[key]} />
-            ) : (
-              <span aria-hidden="true" />
-            )}
-            {!compact && label}
-          </a>
-        ))}
+        {compact ? (
+          items.map(link)
+        ) : (
+          <>
+            {link(home)}
+            <div
+              className="nav-parent"
+              data-selected={!expanded && page === 'portfolio'}
+            >
+              {link(invest)}
+              <button
+                type="button"
+                aria-controls="investment-links"
+                aria-expanded={expanded}
+                aria-label={expanded ? 'Thu gọn nhóm Đầu tư' : 'Mở nhóm Đầu tư'}
+                onClick={() => setExpanded(!expanded)}
+              >
+                <Icon path={expanded ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+              </button>
+            </div>
+            <div id="investment-links" hidden={!expanded}>
+              {link(perf)}
+              {link(daily)}
+            </div>
+            {link(fire)}
+            {link(mail)}
+          </>
+        )}
       </nav>
     </div>
   )

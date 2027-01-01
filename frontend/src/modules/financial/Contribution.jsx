@@ -1,3 +1,4 @@
+import { Help } from './Help.jsx'
 import { HistoryBalances, Trend } from './Trend.jsx'
 import { usePeriodFilter } from './PeriodFilter.jsx'
 import { breakdown, monthsImpact } from './attribution.js'
@@ -61,12 +62,14 @@ export function Contribution({
       ) : (
         <>
           <p>
-            {period.start} → {period.end} · Nạp ròng {signed(period.netFlow)} đ
+            {period.start} → {period.end} · Nạp ròng
+            <Help term="Nạp ròng" /> {signed(period.netFlow)} đ
           </p>
           <div className="impact">
             <b>
               Đầu tư {signed(period.profit)} đ · {signed(period.points)} điểm
               phần trăm mục tiêu
+              <Help term="Điểm phần trăm" />
             </b>
             <p>
               Lãi lỗ sau phí, thuế và cổ tức, đã loại tiền nạp và rút. Quy đổi

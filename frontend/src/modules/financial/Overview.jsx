@@ -1,3 +1,4 @@
+import { Help } from './Help.jsx'
 import { Dialog } from './Dialog.jsx'
 import { Worth } from './Worth.jsx'
 import { useState } from 'react'
@@ -97,11 +98,16 @@ export function Overview({
             </p>
           </div>
         </Dialog>
-        <a href="/financial?view=portfolio" className="panel investment">
-          <span>NAV đầu tư</span>
+        <div className="panel investment">
+          <span>
+            <a className="card-link" href="/financial?view=portfolio">
+              NAV đầu tư
+            </a>
+            <Help term="NAV" />
+          </span>
           <strong>{money(valued ? nav : null)}</strong>
           <small>{hasBook ? 'Xem danh mục' : 'Mở sổ hoặc nạp vốn'} ›</small>
-        </a>
+        </div>
       </div>
       <div className="quick-totals">
         {Object.entries({
@@ -115,9 +121,14 @@ export function Overview({
           </div>
         ))}
       </div>
-      <a className="fire-card" href="/financial?view=fire">
+      <div className="fire-card">
         <div className="fire-title">
-          <h2>Mục tiêu FIRE</h2>
+          <h2>
+            <a className="card-link" href="/financial?view=fire">
+              Mục tiêu FIRE
+            </a>
+            <Help term="FIRE" />
+          </h2>
           <span>Xem chi tiết →</span>
         </div>
         <div className="fire-amount">
@@ -152,7 +163,7 @@ export function Overview({
               : 'Vốn mô phỏng riêng')}
           {goal.result && ' · Góp ' + money(goal.input.monthly) + '/tháng'}
         </p>
-      </a>
+      </div>
       <Worth current={netWorth} rows={history} values={values} />
     </main>
   )

@@ -61,7 +61,9 @@ Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho m�
 
 ## Điều hướng
 
-Menu bên trái đánh dấu trang đang mở. Trên màn hình rộng tối đa 860 px, bấm nút ở góc trên bên trái để mở menu. Chọn một mục hoặc nhấn Escape để đóng.
+Menu bên trái đánh dấu trang đang mở. Bấm mũi tên cạnh Đầu tư để ẩn hoặc hiện Hiệu suất và NAV cùng TCBS Daily. Khi thu gọn thanh bên, mỗi trang có biểu tượng riêng. Rê chuột hoặc dùng Tab để xem tên trang. Trên màn hình rộng tối đa 860 px, bấm nút ở góc trên bên trái để mở menu. Chọn một mục hoặc nhấn Escape để đóng.
+
+Bấm biểu tượng thông tin cạnh thuật ngữ để xem giải thích, hoặc dùng chuột và phím Tab. Nhấn Escape để đóng chú giải trước khi đóng hộp thoại.
 
 - Tổng quan ở `/financial`. Bấm thẻ tài sản ròng để chỉnh số dư hiện tại. Biểu đồ dùng các phiên đã ghi đủ số dư, so sánh phiên mới nhất với phiên cuối tháng liền trước. Thẻ số dư hiện tại có thể khác điểm cuối biểu đồ nếu bạn chưa ghi số dư lịch sử tương ứng.
 - Đầu tư ở `/financial?view=portfolio`. Mở Ghi giao dịch hoặc Sổ và giá Omni. Chọn TCBS Daily trong menu để nhập báo cáo. Bấm Tiền mặt và cổ phiếu để xem phân bổ, lãi lỗ và cổ tức. Hiệu suất và NAV ở `/financial?view=portfolio#perf`.

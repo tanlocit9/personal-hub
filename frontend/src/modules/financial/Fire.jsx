@@ -1,3 +1,4 @@
+import { Help } from './Help.jsx'
 import { Dialog } from './Dialog.jsx'
 import { Forecast } from './Forecast.jsx'
 import { Contribution } from './Contribution.jsx'
@@ -104,11 +105,22 @@ export function Fire({
           </label>
           <div className="fire-fields">
             {Object.entries(fields).map(([key, [label]]) => (
-              <label key={key}>
-                {label}
+              <div key={key}>
+                <label htmlFor={'fire-' + key}>{label}</label>
+                <Help
+                  term={
+                    {
+                      rate: 'Lợi suất danh nghĩa',
+                      inflation: 'Lạm phát',
+                      withdrawal: 'Tỷ lệ rút',
+                      capital: 'Vốn FIRE',
+                    }[key]
+                  }
+                />
                 <input
                   type="number"
                   step="any"
+                  id={'fire-' + key}
                   disabled={useNav && key === 'capital'}
                   value={
                     useNav && key === 'capital'
@@ -117,7 +129,7 @@ export function Fire({
                   }
                   onChange={(e) => set({ ...values, [key]: e.target.value })}
                 />
-              </label>
+              </div>
             ))}
           </div>
         </details>

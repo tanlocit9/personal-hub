@@ -1,3 +1,4 @@
+import { Help } from './Help.jsx'
 import { Dialog } from './Dialog.jsx'
 import { usePeriodFilter } from './PeriodFilter.jsx'
 import { useState } from 'react'
@@ -28,6 +29,7 @@ export function Metrics({ result }) {
           .map(([label, n]) => (
             <div key={label}>
               {label}
+              <Help term={label} />
               <strong>{pct(n)}</strong>
             </div>
           ))}
