@@ -12,49 +12,37 @@ const fmt = (n) => n.toLocaleString('vi-VN')
 export function Metrics({ result }) {
   if (!result)
     return <p>Cần ít nhất hai ngày chốt NAV, với số dư đầu kỳ dương.</p>
-  const { start, end, twr, annual, xirr, index, missing, span } = result
+  const { start, end, twr, annual, xirr, missing, span } = result
   return (
     <>
       <p>
         {start.day} → {end.day} · {span} ngày
       </p>
-      <div className="balances">
+      <div className="balances return-metrics">
         {Object.entries({
           'XIRR / năm': xirr,
           'TWR cả kỳ': twr,
           'TWR / năm': annual,
-          'VN-Index cả kỳ': index,
-        }).map(([label, n]) => (
-          <div key={label}>
-            {label}
-            <strong>{pct(n)}</strong>
-          </div>
-        ))}
+        })
+          .filter(([, n]) => Number.isFinite(n))
+          .map(([label, n]) => (
+            <div key={label}>
+              {label}
+              <strong>{pct(n)}</strong>
+            </div>
+          ))}
       </div>
       <p className="caption">
         XIRR tính theo thời điểm góp vốn. TWR loại tác động nạp và rút cuối
-        ngày. VN-Index là chỉ số giá, chưa gồm cổ tức.
+        ngày.
       </p>
-      {twr != null && index != null && (
-        <p>
-          Chênh lệch TWR so với VN-Index cùng kỳ{' '}
-          <b>
-            {((twr - index) * 100).toLocaleString('vi-VN', {
-              maximumFractionDigits: 2,
-              signDisplay: 'always',
-            })}{' '}
-            điểm phần trăm
-          </b>
-          .
-        </p>
-      )}
       {missing.length > 0 && (
         <p role="alert">
           Thiếu NAV ngày nạp/rút để tính TWR từ {missing.slice(0, 5).join(', ')}
           {missing.length > 5 ? '…' : ''}
         </p>
       )}
-      {span < 365 && (
+      {span < 365 && (xirr != null || annual != null) && (
         <p className="caption">
           Chưa đủ 365 ngày. Lợi suất quy năm có thể biến động mạnh.
         </p>
@@ -73,7 +61,6 @@ export function History({
   onChange,
 }) {
   const [day, setDay] = useState('')
-  const [index, setIndex] = useState('')
   const [error, setError] = useState('')
   const { period, selected, controls } = usePeriodFilter(events, rows, goal)
   const active = rows.length === marks.length
@@ -86,7 +73,8 @@ export function History({
     let replace = false
     for (const m of incoming) {
       if (next.has(m.session)) replace = true
-      next.set(m.session, m)
+      // Preserve legacy metadata when replacing a close.
+      next.set(m.session, { ...next.get(m.session), ...m })
     }
     const sorted = [...next.values()].sort((a, b) =>
       a.session.localeCompare(b.session),
@@ -116,7 +104,6 @@ export function History({
         additions.push({
           session: data.session,
           prices: data.prices,
-          index: marks.find((m) => m.session === data.session)?.index ?? null,
         })
       }
       if (additions.length) apply(additions)
@@ -141,14 +128,8 @@ export function History({
                 {
                   session,
                   prices: snapshot?.prices ?? {},
-                  index:
-                    index === ''
-                      ? (marks.find((m) => m.session === session)?.index ??
-                        null)
-                      : Number(index),
                 },
               ])
-              setIndex('')
             } catch (e) {
               setError(e.message)
             }
@@ -163,16 +144,6 @@ export function History({
               value={session}
               disabled={!!snapshot}
               onChange={(e) => setDay(e.target.value)}
-            />
-          </label>
-          <label>
-            VN-Index (tùy chọn)
-            <input
-              type="number"
-              min="0.01"
-              step="any"
-              value={index}
-              onChange={(e) => setIndex(e.target.value)}
             />
           </label>
           <button className="button primary" disabled={!events.length}>
@@ -195,30 +166,6 @@ export function History({
                 <span>
                   {m.session} · {active ? fmt(rows[i].nav) + ' đ' : '—'}
                 </span>
-                <label>
-                  VN-Index
-                  <input
-                    aria-label={'VN-Index ngày ' + m.session}
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    value={m.index ?? ''}
-                    onChange={(e) => {
-                      const value = e.target.value
-                      if (value !== '' && !(+value > 0)) return
-                      onChange(
-                        marks.map((item) =>
-                          item === m
-                            ? {
-                                ...m,
-                                index: value === '' ? null : Number(value),
-                              }
-                            : item,
-                        ),
-                      )
-                    }}
-                  />
-                </label>
                 <button
                   type="button"
                   className="button secondary"
@@ -244,20 +191,24 @@ export function History({
           {period && (
             <div className="scenario">
               <div className="impact">
-                Lãi lỗ {fmt(period.profit)} đ · Kế hoạch {pct(period.benchmark)}
-                {goal.target && goal.useNav && goal.basis.investment && (
-                  <>
-                    {' '}
-                    · Đóng góp{' '}
-                    {period.points.toLocaleString('vi-VN', {
-                      maximumFractionDigits: 3,
-                    })}{' '}
-                    điểm phần trăm{' '}
-                    <a className="shortcut" href="/financial?view=fire">
-                      mục tiêu FIRE →
-                    </a>
-                  </>
-                )}
+                Lãi lỗ {fmt(period.profit)} đ
+                {period.benchmark != null &&
+                  ' · Kế hoạch ' + pct(period.benchmark)}
+                {period.points != null &&
+                  goal.useNav &&
+                  goal.basis.investment && (
+                    <>
+                      {' '}
+                      · Đóng góp{' '}
+                      {period.points.toLocaleString('vi-VN', {
+                        maximumFractionDigits: 3,
+                      })}{' '}
+                      điểm phần trăm{' '}
+                      <a className="shortcut" href="/financial?view=fire">
+                        mục tiêu FIRE →
+                      </a>
+                    </>
+                  )}
               </div>
             </div>
           )}

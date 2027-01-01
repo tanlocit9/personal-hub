@@ -13,7 +13,7 @@ export function usePeriodFilter(events, rows, { target, input: { rate } }) {
   )
   const periods = useMemo(
     () =>
-      investmentPeriods(events, bounds, target || 1, rate, unit).filter(
+      investmentPeriods(events, bounds, target, rate, unit).filter(
         (p) => unit === 'all' || p.label !== 'Toàn kỳ',
       ),
     [bounds, events, target, rate, unit],

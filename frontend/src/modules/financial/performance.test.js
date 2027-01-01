@@ -19,7 +19,7 @@ test('time weighting neutralizes contributions while XIRR discounts actual days'
   )
   near(r.twr, 0.21)
   near(r.annual, 0.21)
-  near(r.index, 0.1)
+  assert.ok(!('index' in r))
   near(1000 * (1 + r.xirr) + 500 * (1 + r.xirr) ** (183 / 365), 1760)
   near(r.planned(0), 1500)
 })

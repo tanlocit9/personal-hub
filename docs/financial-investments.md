@@ -40,13 +40,13 @@ Lương là dòng thu nhập. Phần còn lại nằm trong số dư ngân hàng
 
 ## Hiệu suất và dự phóng
 
-Trong Đầu tư → Hiệu suất và NAV → Chốt NAV và nạp giá, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Nhập điểm đóng cửa VN-Index đầu và cuối kỳ nếu cần so sánh. Xác nhận trước khi thay một phiên. Nhấn Lưu thay đổi trước khi đóng trang.
+Trong Đầu tư → Hiệu suất và NAV → Chốt NAV và nạp giá, nạp một hoặc nhiều tệp omni-close-v1. Có thể nạp giá cũ sau khi đã ghi giao dịch mới. Mỗi ngày dùng các giao dịch ghi đến cuối ngày đó. Khi dùng giá tạm từ Sổ giao dịch, bấm Chốt NAV để đưa giá vào lịch sử. Xác nhận trước khi thay một phiên. Nhấn Lưu thay đổi trước khi đóng trang.
 
 Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho một thư mục, chưa gom nhiều tài khoản. Sổ và giá chốt được lưu cùng giao dịch cơ sở dữ liệu và kiểm tra phiên bản trước khi ghi. Khi có xung đột giữa các tab, xuất sổ tạm trước khi tải lại để đối chiếu. NAV được tính lại từ giá và sổ, nên điều chỉnh giao dịch quá khứ cũng điều chỉnh lịch sử. Không có lịch tự lấy giá. Để trống giá khi chỉ giữ tiền. Không dùng giá đã điều chỉnh cổ tức nếu sổ đã ghi cổ tức tương ứng.
 
 - Kỳ đo chạy từ NAV cuối ngày đầu đến NAV cuối ngày cuối. Nạp và rút sau ngày đầu là dòng vốn ngoài, quy ước cuối ngày. Phí, thuế và cổ tức nằm trong NAV. Giá trị đường NAV bao gồm cả tiền góp.
 - XIRR là tỷ suất năm theo ngày thực tế trên cơ sở 365 ngày. Tìm nghiệm của giá trị cuối kỳ với các dòng tiền đúng ngày và số dư trung gian không âm. Không hiển thị khi không xác định được nghiệm phù hợp.
-- TWR nhân các hệ số (NAV cuối trừ dòng tiền ròng cuối ngày) chia NAV đầu. Phải có giá từng ngày phát sinh dòng tiền ròng và NAV đầu mỗi đoạn phải dương. VN-Index là chỉ số giá, không bao gồm cổ tức. So sánh theo cùng hai ngày với TWR cả kỳ.
+- TWR nhân các hệ số (NAV cuối trừ dòng tiền ròng cuối ngày) chia NAV đầu. Phải có giá từng ngày phát sinh dòng tiền ròng và NAV đầu mỗi đoạn phải dương.
 - Hiệu suất cho phép chọn khoảng xem. FIRE dùng toàn bộ lịch sử đã chốt. Kịch bản kế hoạch giữ nguyên lợi suất nhập tay. Theo hiệu suất dùng TWR quy năm hoặc XIRR, có tùy chọn dùng mẫu dưới 365 ngày. Mô phỏng không chạy nếu lợi suất ngoài phạm vi trên -100% đến 100% hoặc kết quả vượt giới hạn tính toán.
 - Kịch bản giảm giả định phần vốn đầu tư giảm ngay 30%, giá danh nghĩa hồi đều theo lãi kép trong 24 tháng, rồi quay về lợi suất kế hoạch. Có thể thay hai tham số. Tỷ trọng đầu tư bằng NAV được chọn chia vốn FIRE, giới hạn 100%. Khoản góp mới phân bổ theo cùng tỷ trọng. Phần ngoài đầu tư áp dụng lợi suất kế hoạch. Mô phỏng vốn riêng giả định toàn bộ vốn chịu cú giảm. Đây là giả định, không phải dữ liệu tái hiện năm 2022.
 - Trong FIRE hoặc Đầu tư → Hiệu suất và NAV, chọn phiên đầu, phiên cuối và nhóm theo tháng, quý, năm hoặc toàn khoảng. Phiên đầu là số dư gốc. Các kỳ kế tiếp bắt đầu từ phiên cuối của kỳ trước. Nếu thiếu cả một kỳ, nhãn “Nhiều kỳ” chỉ toàn khoảng giữa các mốc quan sát. Đọc ngày hiển thị để nhận biết kỳ thiếu phiên. Lãi lỗ bằng NAV cuối trừ NAV đầu trừ nạp ròng. Chia cho mục tiêu FIRE hiện tại rồi nhân 100 để tính số điểm phần trăm đóng góp. TWR và lợi suất kế hoạch cùng kỳ dùng khoảng ngày thực tế. Mục tiêu vẫn lấy theo thiết lập hiện tại.
@@ -65,3 +65,10 @@ Migration 0006 dùng cùng SQLite theo thư mục dữ liệu. Một sổ cho m�
 - Đầu tư ở `/financial?view=portfolio`. Mở Ghi giao dịch, Sổ và giá Omni hoặc Nhập từ TCBS Daily. Bấm Tiền mặt và cổ phiếu để xem phân bổ, lãi lỗ và cổ tức. Hiệu suất và NAV ở `/financial?view=portfolio#perf`.
 - FIRE ở `/financial?view=fire`. Liên kết cũ `/financial?view=portfolio#fire` vẫn mở trang này. Mục Thiết lập FIRE chứa cả quy tắc tài sản lẫn giả định dự phóng.
 - Thư tài chính → Đồng bộ Gmail mở phần kết nối và đồng bộ. Với các thay đổi trong sổ và mục tiêu, đóng hộp thoại rồi bấm Lưu thay đổi để ghi vào SQLite.
+
+
+## Dữ liệu tùy chọn
+
+- So sánh VN-Index được tách vào `frontend/src/modules/financial/features/vnIndex.js`. Giao diện và các phép tính hiện tại không nạp mô-đun này. Điểm chỉ số đã lưu được giữ khi cập nhật giá cùng phiên. Không cần nhập chỉ số để chốt NAV.
+- Chỉ số hiệu suất chỉ hiện khi tính được. Khi thiếu mục tiêu hoặc lợi suất kế hoạch, vẫn có thể xem lãi lỗ thực tế. Để trống kết quả phụ thuộc vào dữ liệu thiếu. Lương chưa có nguồn riêng và không được cộng thêm.
+- FIRE cần dư nợ và số dư của những khoản được chọn. Tài sản bị loại khỏi FIRE có thể để trống. Tổng tài sản ròng cá nhân vẫn cần dữ liệu đầy đủ. Chỉ ghi 0 khi đã xác nhận số dư bằng 0.

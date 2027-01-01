@@ -21,7 +21,7 @@ export function historyRows(events, marks, today) {
     const { nav } = valueLedger(prefix, quotes(mark), today)
     if (nav == null)
       throw Error('Thiếu giá cổ phiếu đang giữ ngày ' + day + '.')
-    return { day, nav, index: mark.index }
+    return { day, nav }
   })
 }
 
@@ -85,16 +85,13 @@ export function performance(events, rows) {
   const twr = missing.length || !Number.isFinite(factor) ? null : factor - 1
   const annual =
     twr === null ? null : Math.expm1((Math.log1p(twr) * 365) / span)
-  const index =
-    start.index > 0 && end.index > 0 ? end.index / start.index - 1 : null
   return {
-    start,
-    end,
+    start: { day: start.day, nav: start.nav },
+    end: { day: end.day, nav: end.nav },
     span,
     missing,
     twr,
     annual: Number.isFinite(annual) ? annual : null,
-    index,
     xirr: xirr(start, flows, end),
     planned: (rate) => future(start, flows, end.day, Math.log1p(rate / 100)),
   }

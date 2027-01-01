@@ -30,8 +30,20 @@ export function capitalBreakdown(nav, external, policy = {}) {
     (investment ? 0 : nav) +
     (includeBank ? 0 : bank) +
     (rules.includeOther === 'yes' ? 0 : other)
-  const eligible =
-    netWorth == null || reserveError ? null : netWorth - excluded - reserve
+  // Only selected assets and mandatory liabilities gate FIRE. Net worth
+  // still requires the complete balance sheet.
+  const included = [
+    investment ? nav : 0,
+    includeBank ? bank : 0,
+    rules.includeOther === 'yes' ? other : 0,
+  ]
+  const total =
+    !reserveError &&
+    debt != null &&
+    included.every((v) => Number.isSafeInteger(v) && v >= 0)
+      ? included.reduce((sum, v) => sum + v, 0) - debt - reserve
+      : null
+  const eligible = Number.isSafeInteger(total) ? total : null
   return {
     netWorth,
     eligible,

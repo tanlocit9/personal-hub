@@ -5,7 +5,7 @@ import { project } from './fire.js'
 // Use the current target as a common denominator across periods. No historic
 // external balances are inferred from today's bank or debt balances.
 export function investmentPeriods(events, rows, target, rate, unit = 'year') {
-  if (!target || rows.length < 2) return []
+  if (rows.length < 2) return []
   const groups = splitPeriods(rows, unit)
   if (unit === 'year' && groups.length > 1)
     groups.push({ label: 'Toàn kỳ', marks: rows })
@@ -26,7 +26,10 @@ export function investmentPeriods(events, rows, target, rate, unit = 'year') {
       0,
     )
     const profit = end.nav - start.nav - netFlow
-    const expected = rate > -100 && rate <= 100 ? stats.planned(rate) : null
+    const expected =
+      Number.isFinite(rate) && rate > -100 && rate <= 100
+        ? stats.planned(rate)
+        : null
     const difference =
       Number.isFinite(expected) && expected >= 0
         ? end.nav - Math.round(expected)
@@ -47,7 +50,10 @@ export function investmentPeriods(events, rows, target, rate, unit = 'year') {
         endNav: end.nav,
         netFlow,
         profit,
-        points: (profit * 100) / target,
+        points:
+          Number.isFinite(target) && target > 0
+            ? (profit * 100) / target
+            : null,
         difference,
         expectedProfit: difference === null ? null : profit - difference,
       },
