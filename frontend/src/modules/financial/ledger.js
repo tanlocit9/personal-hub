@@ -14,7 +14,7 @@ export function valueLedger(events, snapshot, today) {
     income = 0,
     latest = ''
   const positions = new Map()
-  for (const { kind, day, symbol, qty, amount, fee } of events) {
+  for (const { kind, day, symbol, qty, amount, fee, source } of events) {
     if (!date(day) || day < latest || day > today)
       throw Error('Nhập theo thứ tự ngày, đến hôm nay.')
     latest = day
@@ -30,7 +30,7 @@ export function valueLedger(events, snapshot, today) {
         !['buy', 'sell'].includes(kind) ||
         !ticker(symbol) ||
         !positive(qty) ||
-        qty % 100 ||
+        (source !== 'tcbs' && qty % 100) ||
         !Number.isSafeInteger(fee) ||
         fee < 0 ||
         !positive(qty * amount + fee)

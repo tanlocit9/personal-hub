@@ -3,6 +3,7 @@ mod banks;
 mod config;
 mod extraction;
 mod inbox;
+mod tcbs;
 
 use crate::infra::{gmail::Gmail, sqlite};
 

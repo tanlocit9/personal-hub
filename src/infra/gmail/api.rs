@@ -53,9 +53,17 @@ impl<'a> Mailbox<'a> {
             .collect())
     }
 
-    pub async fn page(&self, label_id: &str, next: Option<&str>) -> Result<MessagePage> {
+    pub async fn page(
+        &self,
+        label_id: &str,
+        next: Option<&str>,
+        query: Option<&str>,
+    ) -> Result<MessagePage> {
         let mut url = self.url(&["messages"])?;
         url.query_pairs_mut().append_pair("labelIds", label_id);
+        if let Some(q) = query {
+            url.query_pairs_mut().append_pair("q", q);
+        }
         if matches!(label_id, "SPAM" | "TRASH") {
             url.query_pairs_mut()
                 .append_pair("includeSpamTrash", "true");
@@ -78,7 +86,7 @@ impl<'a> Mailbox<'a> {
         mime::read_text(self, message).await
     }
 
-    pub(super) async fn attachment_data(&self, message_id: &str, id: &str) -> Result<String> {
+    pub(crate) async fn attachment_data(&self, message_id: &str, id: &str) -> Result<String> {
         #[derive(Deserialize)]
         struct AttachmentData {
             data: Option<String>,

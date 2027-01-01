@@ -1,6 +1,7 @@
+import { MailTrades } from './Daily.jsx'
 import { useEffect, useRef, useState } from 'react'
 
-const api = '/api/financial'
+import { request } from './request.js'
 const dateTime = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
 })
@@ -9,18 +10,11 @@ function formatDate(value) {
   return Number.isFinite(value) && Math.abs(value) <= 8.64e15 ? dateTime.format(value) : '—'
 }
 
-async function request(path, options) {
-  const response = await fetch(api + path, options)
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.error || `Yêu cầu thất bại (HTTP ${response.status}).`)
-  return data
-}
-
 function mailTypes(message) {
   return [...new Set(message.labels.map(label => label.mail_type))]
 }
 
-function MailDetail({ message, banks, typeNames, revision, onClose }) {
+function MailDetail({ csrf, message, banks, typeNames, revision, onClose }) {
   const [result, setResult] = useState(null)
   const heading = useRef(null)
 
@@ -54,6 +48,7 @@ function MailDetail({ message, banks, typeNames, revision, onClose }) {
       {!result && <p role="status">Đang tải nội dung…</p>}
       {result?.error && <p className="error" role="alert">{result.error}</p>}
       {result?.data && <>
+        {mailTypes(message).includes('tcbs_daily') && <MailTrades message={message} csrf={csrf} />}
         <StatementExtraction result={result.data.extraction} />
         <pre className="body-text">{result.data.body_text.trim() || 'Email này không có nội dung văn bản.'}</pre>
         {result.data.attachments.length > 0 && (
@@ -286,7 +281,7 @@ export function Financial() {
             </nav>
           )}
         </section>
-        {selectedMessage && <MailDetail key={selectedMessage.message_id} message={selectedMessage} banks={view.banks}
+        {selectedMessage && <MailDetail csrf={view.csrf} key={selectedMessage.message_id} message={selectedMessage} banks={view.banks}
           typeNames={typeNames} revision={revision} onClose={closeMail} />}
       </div>
     </main>

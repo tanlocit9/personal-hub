@@ -24,6 +24,7 @@ pub(super) fn router(app: Financial, origin: String) -> Router {
     Router::new()
         .route("/api/financial/mail", get(mail))
         .route("/api/financial/mail/{id}", get(mail_detail))
+        .route("/api/financial/tcbs/{id}", post(tcbs_report))
         .route("/api/financial/mail/sync", post(sync))
         .route("/api/financial/gmail/connect", post(connect))
         .route("/oauth/callback", get(callback))
@@ -96,6 +97,22 @@ async fn mail_detail(State(web): State<Web>, Path(id): Path<String>) -> Response
         Ok(None) => error(StatusCode::NOT_FOUND, "Mail not found"),
         Err(err) => error(StatusCode::INTERNAL_SERVER_ERROR, &err.to_string()),
     }
+}
+
+async fn tcbs_report(
+    State(web): State<Web>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
+    if !valid_csrf(&web, &headers) {
+        return error(StatusCode::FORBIDDEN, "Reload the page and try again");
+    }
+    let mut response = respond(super::tcbs::report(&web.app, &id).await);
+    response.headers_mut().insert(
+        "cache-control",
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    response
 }
 
 async fn sync(State(web): State<Web>, headers: HeaderMap) -> Response {
