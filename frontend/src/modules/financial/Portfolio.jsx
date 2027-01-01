@@ -79,12 +79,16 @@ export function Portfolio() {
     }
   }
   return (
-    <main className="portfolio">
-      <h1>Danh mục đầu tư</h1>
-      <p>
-        VND · Sổ tạm trong bộ nhớ. Tải sổ trước khi rời trang. Chỉ ghi giao dịch
-        đã khớp và tiền thực nhận.
-      </p>
+    <main className="workspace portfolio">
+      <header className="page-header">
+        <div>
+          <h1>Danh mục đầu tư</h1>
+          <p>
+            VND · Sổ tạm trong bộ nhớ. Tải sổ trước khi rời trang. Chỉ ghi giao
+            dịch đã khớp và tiền thực nhận.
+          </p>
+        </div>
+      </header>
       <div className="balances">
         {Object.entries({
           'Tiền mặt': cash,
@@ -149,37 +153,52 @@ export function Portfolio() {
               />
             </label>
           )}
-          <button>Ghi sổ</button>
+          <button className="button primary">Ghi sổ</button>
         </form>
       </section>
       {error && <p role="alert">{error}</p>}
       <section>
         <h2>Vị thế · {snapshot?.session ?? 'Chưa nạp giá'}</h2>
         <p>Thiếu giá sẽ ẩn NAV. Nạp lại tệp giá sau khi sửa sổ.</p>
-        <table>
-          <thead>
-            <tr>
-              <th>Mã</th>
-              <th>CP</th>
-              <th>Giá vốn/CP</th>
-              <th>Thị giá × CP</th>
-              <th>Lãi/lỗ mở</th>
-              <th>% NAV</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((p) => (
-              <tr key={p.symbol}>
-                <td>{p.symbol}</td>
-                <td>{p.qty}</td>
-                <td>{money(Math.round(p.cost / p.qty))}</td>
-                <td>{money(p.value)}</td>
-                <td>{p.value === null ? '—' : money(p.value - p.cost)}</td>
-                <td>{nav ? ((100 * p.value) / nav).toFixed(2) : '—'}</td>
+        {!rows.length ? (
+          <p>Chưa có vị thế mở.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>CP</th>
+                <th>Giá vốn/CP</th>
+                <th>Giá trị (VND)</th>
+                <th>Lãi/lỗ mở</th>
+                <th>% NAV</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.symbol}>
+                  <td data-label="Mã">{p.symbol}</td>
+                  <td data-label="CP">{p.qty}</td>
+                  <td data-label="Giá vốn/CP">
+                    {money(Math.round(p.cost / p.qty))}
+                  </td>
+                  <td data-label="Giá trị (VND)">{money(p.value)}</td>
+                  <td data-label="Lãi/lỗ mở">
+                    {p.value === null ? '—' : money(p.value - p.cost)}
+                  </td>
+                  <td data-label="% NAV">
+                    {nav
+                      ? ((100 * p.value) / nav).toLocaleString('vi-VN', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })
+                      : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
         <label>
           Nạp giá Omni (.json)
           <input type="file" accept=".json" onChange={(e) => read(e, false)} />
@@ -187,25 +206,29 @@ export function Portfolio() {
       </section>
       <section>
         <h2>Sổ giao dịch ({events.length})</h2>
-        <a
-          download="portfolio.json"
-          href={
-            'data:application/json;charset=utf-8,' +
-            encodeURIComponent(JSON.stringify(events))
-          }
-        >
-          Tải sổ riêng tư
-        </a>
-        <label>
-          Mở sổ (.json)
-          <input type="file" accept=".json" onChange={(e) => read(e, true)} />
-        </label>
-        <button
-          disabled={!events.length}
-          onClick={() => update(events.slice(0, -1))}
-        >
-          Hoàn tác dòng cuối
-        </button>
+        <div className="ledger-actions">
+          <a
+            className="button secondary"
+            download="portfolio.json"
+            href={
+              'data:application/json;charset=utf-8,' +
+              encodeURIComponent(JSON.stringify(events))
+            }
+          >
+            Tải sổ riêng tư
+          </a>
+          <label>
+            Mở sổ (.json)
+            <input type="file" accept=".json" onChange={(e) => read(e, true)} />
+          </label>
+          <button
+            className="button secondary"
+            disabled={!events.length}
+            onClick={() => update(events.slice(0, -1))}
+          >
+            Hoàn tác dòng cuối
+          </button>
+        </div>
         <ol>
           {events.map((r, i) => (
             <li key={i}>
