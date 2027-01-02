@@ -80,6 +80,17 @@ export function parseDaily(text, message) {
   return rows
 }
 
+// Use the same comparison in either import order. Manual fills can legitimately
+// repeat each other, so only compare a new manual trade against broker fills.
+export function checkManualTrade(events, trade, confirmOverlap) {
+  if (['buy', 'sell'].includes(trade.kind))
+    combine(
+      events.filter((e) => e.source === 'tcbs'),
+      [trade],
+      confirmOverlap,
+    )
+}
+
 // Preserve distinct fills within one statement. Require review of overlaps across reports or manual records.
 export function combine(events, report, confirmOverlap = () => false) {
   if (
@@ -87,7 +98,7 @@ export function combine(events, report, confirmOverlap = () => false) {
     report.some((row) =>
       events.some(
         (e) =>
-          e.messageId === row.messageId ||
+          (row.messageId && e.messageId === row.messageId) ||
           ['day', 'kind', 'symbol', 'qty', 'amount'].every(
             (k) => row[k] === e[k],
           ),
@@ -130,7 +141,7 @@ export function combine(events, report, confirmOverlap = () => false) {
           booked +
           ' CP (' +
           value +
-          ' đ), báo cáo có ' +
+          ' đ), giao dịch mới có ' +
           qty +
           ' CP (' +
           gross +

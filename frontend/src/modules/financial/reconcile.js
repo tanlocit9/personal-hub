@@ -25,6 +25,20 @@ export function currentClose(events, marks) {
   return last && last.session >= events.at(-1)?.day ? quotes(last) : null
 }
 
+// Omni emits UTC. Also accept RFC 3339 offsets and fractional seconds.
+export function validTimestamp(value) {
+  if (
+    typeof value !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
+      value,
+    ) ||
+    !Number.isFinite(Date.parse(value))
+  )
+    return false
+  const day = value.slice(0, 10)
+  return new Date(day).toISOString().startsWith(day)
+}
+
 export function importClose(data, today, previous, confirm) {
   valueLedger([], data, today)
   if (
@@ -56,8 +70,7 @@ export function importClose(data, today, previous, confirm) {
     if (
       source !== 'omni-query' ||
       !['VND', 'thousand-VND'].includes(sourceUnit) ||
-      typeof fetchedAt !== 'string' ||
-      !Number.isFinite(Date.parse(fetchedAt)) ||
+      !validTimestamp(fetchedAt) ||
       !dataVersions ||
       Object.keys(dataVersions).length !== Object.keys(data.prices).length ||
       Object.keys(data.prices).some(
@@ -137,7 +150,12 @@ export function settlement(events, day, cash) {
       e.settlement > day,
   )
   const receivable = pending.reduce((n, e) => n + e.amount * e.qty - e.fee, 0)
-  return { pending, receivable, available: cash - receivable }
+  return {
+    pending,
+    receivable,
+    available: Math.max(0, cash - receivable),
+    advanced: Math.max(0, receivable - cash),
+  }
 }
 
 export function canUndo(events, hasSavedEvents) {

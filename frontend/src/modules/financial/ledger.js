@@ -8,7 +8,35 @@ function date(s) {
     new Date(s).toISOString().startsWith(s)
   )
 }
-export function valueLedger(events, snapshot, today) {
+// Replay first, then confirm on copies so rejecting one fill cancels the batch.
+export function confirmAdvances(events, today, confirm, imported = false) {
+  const next = events.map((e) => ({ ...e }))
+  const required = []
+  valueLedger(next, null, today, (i, amount) => required.push([i, amount]))
+  for (const [i, amount] of required) {
+    const row = next[i]
+    if (!amount) {
+      delete row.advance
+      continue
+    }
+    if (
+      (imported || row.advance !== amount) &&
+      !confirm(
+        row.day +
+          ' · ' +
+          row.symbol +
+          ' cần ứng trước ' +
+          amount.toLocaleString('vi-VN') +
+          ' đ từ tiền bán chưa về. Chỉ xác nhận nếu đã ứng trước thực tế và đã tính phí vào sổ.',
+      )
+    )
+      throw Error('Đã hủy ghi sổ vì chưa xác nhận ứng trước.')
+    row.advance = amount
+  }
+  return next
+}
+
+export function valueLedger(events, snapshot, today, onBuy) {
   let cash = 0,
     realized = 0,
     income = 0,
@@ -16,18 +44,21 @@ export function valueLedger(events, snapshot, today) {
   const positions = new Map()
   const fills = new Set()
   const pending = new Map()
-  for (const {
-    kind,
-    day,
-    symbol,
-    qty,
-    amount,
-    fee,
-    source,
-    messageId,
-    line,
-    settlement,
-  } of events) {
+  for (const [
+    i,
+    {
+      kind,
+      day,
+      symbol,
+      qty,
+      amount,
+      fee,
+      source,
+      messageId,
+      line,
+      settlement,
+    },
+  ] of events.entries()) {
     if (source === 'tcbs') {
       const key = JSON.stringify([messageId, line])
       if (
@@ -79,6 +110,14 @@ export function valueLedger(events, snapshot, today) {
         throw Error('Kiểm tra mã, lô 100, giá và phí.')
       const p = positions.get(symbol) ?? { qty: 0, cost: 0, symbol }
       if (kind === 'buy') {
+        if (onBuy) {
+          let free = cash
+          for (const [due, net] of pending) {
+            if (due <= day) pending.delete(due)
+            else free -= net
+          }
+          onBuy(i, Math.max(0, qty * amount + fee - Math.max(0, free)))
+        }
         p.qty += qty
         p.cost += qty * amount + fee
         cash -= qty * amount + fee

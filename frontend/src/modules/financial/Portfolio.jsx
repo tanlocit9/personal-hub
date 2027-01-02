@@ -10,7 +10,8 @@ import { AllocationPlan } from './Planning.jsx'
 import { Help } from './Help.jsx'
 import { Dialog } from './Dialog.jsx'
 import React, { useState, useEffect, useMemo } from 'react'
-import { valueLedger } from './ledger.js'
+import { checkManualTrade } from './tcbs.js'
+import { confirmAdvances, valueLedger } from './ledger.js'
 import './portfolio.css'
 import { Fire } from './Fire.jsx'
 import { Daily } from './Daily.jsx'
@@ -108,10 +109,12 @@ export function Portfolio({ page, tab }) {
       active = false
     }
   }, [reload])
+  const ask = (msg) => window.confirm(msg)
   async function save() {
     setSaving(true)
     storageFail('')
     try {
+      const checked = confirmAdvances(events, today(), ask)
       const revision = await request('/history', {
         method: 'POST',
         headers: {
@@ -120,7 +123,7 @@ export function Portfolio({ page, tab }) {
         },
         body: JSON.stringify({
           revision: db.revision,
-          events,
+          events: checked,
           marks,
           goals: {
             ...external,
@@ -130,6 +133,7 @@ export function Portfolio({ page, tab }) {
           },
         }),
       })
+      setEvents(checked)
       setDb({ ...db, revision, hasSavedEvents: events.length > 0 })
       setDirty(false)
     } catch (e) {
@@ -150,13 +154,14 @@ export function Portfolio({ page, tab }) {
     setValues((old) => ({ ...old, balanceDay: today() }))
     setDirty(true)
   }
-  function update(next, linked, undo = false) {
+  function update(next, linked, undo = false, imported = false) {
     try {
       if (!next.length && db.hasSavedEvents)
         throw Error(
           'Không thể xóa hết giao dịch đã lưu. Hãy thay sổ bằng tệp đã chỉnh sửa.',
         )
-      valueLedger(next, null, today())
+      if (linked && !undo) checkManualTrade(events, linked, ask)
+      const checked = confirmAdvances(next, today(), ask, imported)
       if (linked?.source === 'bank') {
         const balances = transfer(
           external,
@@ -167,7 +172,7 @@ export function Portfolio({ page, tab }) {
         setBalances(balances)
       }
       setDirty(true)
-      setEvents(next)
+      setEvents(checked)
       notify('')
       setError('')
       return true
@@ -238,6 +243,9 @@ export function Portfolio({ page, tab }) {
               data.map((row) =>
                 row.source === 'bank' ? { ...row, source: 'import' } : row,
               ),
+              undefined,
+              false,
+              true,
             )
           ) {
             setMarks([])
@@ -343,6 +351,25 @@ export function Portfolio({ page, tab }) {
           {storageError && <p role="alert">{storageError}</p>}
         </div>
       )}
+      {page !== 'mail' &&
+        rows.length > 0 &&
+        (!snapshot || nav == null ? (
+          <p role="alert">
+            Thiếu giá cho{' '}
+            {rows
+              .filter((r) => r.value == null)
+              .map((r) => r.symbol)
+              .join(', ')}
+            . Kiểm tra phiên NAV trước khi dùng số liệu.
+          </p>
+        ) : (
+          Date.parse(today()) - Date.parse(snapshot.session) > 3 * 86400000 && (
+            <p role="alert">
+              Giá ngày {snapshot.session} đã quá 3 ngày lịch. NAV và dự phóng
+              dùng danh mục có thể đã cũ.
+            </p>
+          )
+        ))}
       <div inert={saving}>
         {page === 'overview' && (
           <Overview
@@ -394,7 +421,9 @@ export function Portfolio({ page, tab }) {
               {funds.pending.length > 0 && (
                 <p role="status">
                   Tiền bán TCBS chờ về {money(funds.receivable)} đ · Có thể rút
-                  ước tính {money(Math.max(0, funds.available))} đ
+                  ước tính {money(funds.available)} đ
+                  {funds.advanced > 0 &&
+                    ' · Đã dùng tiền chờ về ' + money(funds.advanced) + ' đ'}
                 </p>
               )}
               {notice && <p role="status">{notice}</p>}
@@ -682,6 +711,8 @@ export function Portfolio({ page, tab }) {
                                 ' · phí/thuế ' +
                                 money(r.fee)
                               : money(r.amount)}
+                            {r.advance > 0 &&
+                              ' · Ứng trước ' + money(r.advance) + ' đ'}
                           </li>
                         ))}
                       </ol>

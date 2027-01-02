@@ -157,6 +157,15 @@ fn validate_book(events: &[Value], marks: &[Close], today: NaiveDate) -> Result<
                     *position >= 0 && gross + i128::from(fee) <= i128::from(MAX_AMOUNT),
                     "Sai vị thế hoặc giá trị."
                 );
+                if kind == "buy" {
+                    pending.retain(|due, _| *due > date);
+                    let free = (cash - pending.values().sum::<i128>()).max(0);
+                    let advance = (gross + i128::from(fee) - free).max(0);
+                    ensure!(
+                        advance == i128::from(e["advance"].as_i64().unwrap_or_default()),
+                        "Cần xác nhận đúng số tiền ứng trước."
+                    );
+                }
                 cash -= sign * gross + i128::from(fee);
             }
             _ => anyhow::bail!("Giao dịch không hợp lệ."),
@@ -300,6 +309,16 @@ mod tests {
             {"day":"2026-01-06","kind":"sell","amount":10000,"qty":100,"symbol":"TNG","fee":0,"source":"tcbs","settlement":"2026-01-08","messageId":"m","line":1}
         ])).unwrap();
         validate_events(&events, today).unwrap();
+        let mut purchase = events.clone();
+        purchase.push(serde_json::json!({"day":"2026-01-07","kind":"buy","symbol":"MBS","qty":100,"amount":9900,"fee":1000}));
+        assert!(validate_events(&purchase, today).is_err());
+        purchase[3]["advance"] = serde_json::json!(990000);
+        assert!(validate_events(&purchase, today).is_err());
+        purchase[3]["advance"] = serde_json::json!(991000);
+        validate_events(&purchase, today).unwrap();
+        purchase[3]["day"] = serde_json::json!("2026-01-08");
+        purchase[3]["advance"] = Value::Null;
+        validate_events(&purchase, today).unwrap();
         let mut dup = events.clone();
         dup.push(events[2].clone());
         assert!(validate_events(&dup, today).is_err());

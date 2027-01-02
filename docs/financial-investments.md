@@ -90,3 +90,9 @@ Bấm biểu tượng thông tin cạnh thuật ngữ để xem giải thích, h
 Sổ chặn báo cáo trùng tổng số lượng và giá trị theo ngày, chiều và mã. Khi chỉ trùng một phần, đối chiếu từng lệnh trước khi xác nhận. Sổ kiểm tra tiền bán chờ về ở từng ngày rút, kể cả khi mở JSON. Không thể hoàn tác đến sổ trống sau khi đã lưu giao dịch.
 
 Nạp nhiều phiên sẽ kiểm tra biến động theo thứ tự ngày cho từng mã. Nếu tệp có thông tin nguồn, mở phiên đã chốt để xem nguồn, thời điểm lấy giá, đơn vị gốc và phiên bản dữ liệu.
+
+### Đối chiếu khi nhập lệnh và dùng tiền chờ về
+
+Khi nhập thủ công sau TCBS, sổ chặn lệnh trùng từng dòng hoặc trùng tổng các lần khớp. Nếu chỉ trùng một phần, hãy kiểm tra lại ngày, chiều, mã, khối lượng và giá trước khi xác nhận.
+
+Khi lệnh mua cần dùng tiền bán TCBS chưa thanh toán, sổ yêu cầu xác nhận số tiền ứng trước, kể cả khi nhập lại JSON. Khoản này chỉ ghi nhận nghiệp vụ đã xảy ra. Sổ không yêu cầu ứng tiền tại công ty chứng khoán và không tự tính phí. Tiền có thể rút tối thiểu là 0. Giá cũ quá 3 ngày lịch sẽ hiện cảnh báo.
