@@ -12,7 +12,17 @@ Bản thực thi này bổ sung sổ thử nghiệm và bộ mô phỏng. [Roadm
 
 ## Đối chiếu
 
-Nhập tiền và vị thế ban đầu qua sổ trước khi nhập lịch sử theo thời gian. Chọn **Lưu thay đổi** để ghi vào SQLite. Sổ đã lưu được mở lại tự động. JSON chỉ sao lưu giao dịch. Thay sổ bằng JSON sẽ bỏ lịch sử giá sau khi xác nhận và lưu. Chỉ bấm Ghi báo cáo vào sổ sau khi kiểm tra. Các dòng khớp giống nhau trong cùng PDF được giữ riêng. Trùng mã thư hoặc trùng ngày, chiều, mã, giá và số lượng với sổ hiện tại sẽ chặn cả báo cáo để kiểm tra. Lệnh lô lẻ đã khớp vẫn được ghi nhận từ TCBS. Mua bán thủ công theo lô 100.
+Nhập tiền và vị thế ban đầu qua sổ trước khi nhập lịch sử theo thời gian. Chọn **Lưu thay đổi** để ghi vào SQLite. Sổ đã lưu được mở lại tự động. Tệp portfolio.json chỉ sao lưu giao dịch. Thay sổ bằng tệp này sẽ bỏ lịch sử giá sau khi xác nhận và lưu. Chỉ bấm Ghi báo cáo vào sổ sau khi kiểm tra. Các dòng khớp giống nhau trong cùng PDF được giữ riêng. Trùng mã thư hoặc trùng ngày, chiều, mã, giá và số lượng với sổ hiện tại sẽ chặn cả báo cáo để kiểm tra. Lệnh lô lẻ đã khớp vẫn được ghi nhận từ TCBS. Mua thường thủ công theo lô 100. Bán và thực hiện quyền mua chấp nhận lô lẻ.
+
+### Sao lưu và khôi phục danh mục
+
+Mở **Sổ và giá Omni** rồi chọn **Sao lưu danh mục** trên localhost hoặc HTTPS. Tệp JSON v1 gồm cả thay đổi chưa lưu, giao dịch, phiên giá và nguồn giá, VN-Index, số dư, nợ và mục tiêu FIRE. Tệp không chứa thư, PDF hay khóa đăng nhập. Giữ riêng tư vì SHA-256 chỉ giúp phát hiện hỏng dữ liệu, không mã hóa hay xác thực người gửi. Chỉ mở bản sao tin cậy, tối đa 2 MiB.
+
+Sao lưu trước khi thay sổ. Chọn **Khôi phục danh mục**, kiểm tra số dòng và phiên, xác nhận thay bản nháp. Số dư ngân hàng được lấy nguyên từ bản sao. Đóng hộp thoại và kiểm tra NAV trước khi bấm **Lưu thay đổi**. Tải lại trang để bỏ bản nháp. Sổ trống không thể thay sổ đã có giao dịch.
+
+### Sự kiện cổ phiếu
+
+Trong **Ghi giao dịch**, nhập theo thứ tự ngày thực tế ghi nhận. Chia tách hoặc gộp cần tổng số cổ phiếu trước và sau, cổ tức bằng cổ phiếu cần số nhận thêm. Cả hai giữ tổng giá vốn và tiền mặt, chỉ áp dụng khi đang giữ mã. Quyền mua ghi khi thực hiện với số lượng, đơn giá VND và tổng phí, làm tăng giá vốn và trừ tiền mặt. Không tự suy ra quyền chờ về hoặc phần lẻ từ tỷ lệ. Dùng giá chưa điều chỉnh đúng phiên để tránh tính hai lần.
 
 Tiền và vị thế cập nhật ngày giao dịch. Khoản bán TCBS có ngày thanh toán sau ngày xem vẫn nằm trong NAV và được trừ khỏi ước tính tiền có thể rút. Màn hình ghi sổ kiểm tra giới hạn này theo ngày rút. Đối chiếu thực tế trước khi sử dụng tiền vì sổ chưa biết giờ thanh toán, ứng trước hay margin. Đối chiếu riêng cổ tức, chuyển khoản, quyền và các tài khoản khác. Phí và thuế đã được cộng vào chi phí. Nạp thêm phiên giá khi giao dịch mới hơn phiên đã chốt. Thiếu giá thì NAV chưa xác định.
 

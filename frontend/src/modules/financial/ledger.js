@@ -81,6 +81,26 @@ export function valueLedger(events, snapshot, today, onBuy) {
     if (!date(day) || day < latest || day > today)
       throw Error('Nhập theo thứ tự ngày, đến hôm nay.')
     latest = day
+    if (kind === 'split' || kind === 'stockDividend') {
+      const position = positions.get(symbol)
+      if (
+        !ticker(symbol) ||
+        !position ||
+        !positive(qty) ||
+        amount !== 0 ||
+        fee !== 0
+      )
+        throw Error('Cần vị thế hiện có và số cổ phiếu nguyên dương.')
+      if (
+        kind === 'split' &&
+        (events[i].before !== position.qty || qty === position.qty)
+      )
+        throw Error('Kiểm tra số cổ phiếu trước và sau chia tách.')
+      const total = kind === 'split' ? qty : position.qty + qty
+      if (!positive(total)) throw Error('Số cổ phiếu quá lớn.')
+      position.qty = total
+      continue
+    }
     if (!positive(amount)) throw Error('Số tiền phải là số nguyên dương.')
     if (kind === 'deposit') cash += amount
     else if (kind === 'withdraw') {
@@ -98,10 +118,10 @@ export function valueLedger(events, snapshot, today, onBuy) {
       cash += amount
     } else {
       if (
-        !['buy', 'sell'].includes(kind) ||
+        !['buy', 'sell', 'rights'].includes(kind) ||
         !ticker(symbol) ||
         !positive(qty) ||
-        (source !== 'tcbs' && qty % 100) ||
+        (kind === 'buy' && source !== 'tcbs' && qty % 100) ||
         !Number.isSafeInteger(fee) ||
         fee < 0 ||
         (source === 'tcbs' && kind === 'sell' && fee > qty * amount) ||
@@ -109,7 +129,7 @@ export function valueLedger(events, snapshot, today, onBuy) {
       )
         throw Error('Kiểm tra mã, lô 100, giá và phí.')
       const p = positions.get(symbol) ?? { qty: 0, cost: 0, symbol }
-      if (kind === 'buy') {
+      if (kind === 'buy' || kind === 'rights') {
         if (onBuy) {
           let free = cash
           for (const [due, net] of pending) {
@@ -118,6 +138,8 @@ export function valueLedger(events, snapshot, today, onBuy) {
           }
           onBuy(i, Math.max(0, qty * amount + fee - Math.max(0, free)))
         }
+        if (!positive(p.qty + qty) || !positive(p.cost + qty * amount + fee))
+          throw Error('Vị thế quá lớn.')
         p.qty += qty
         p.cost += qty * amount + fee
         cash -= qty * amount + fee

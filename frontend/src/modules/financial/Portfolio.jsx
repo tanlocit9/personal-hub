@@ -1,3 +1,4 @@
+import { encodeBackup, parseBackup, maxBytes } from './backup.js'
 import {
   canUndo,
   currentClose,
@@ -28,6 +29,9 @@ const labels = {
   buy: 'Mua',
   sell: 'Bán',
   dividend: 'Cổ tức ròng đã nhận',
+  split: 'Chia tách / gộp cổ phiếu',
+  stockDividend: 'Cổ tức bằng cổ phiếu',
+  rights: 'Thực hiện quyền mua',
 }
 const money = (n) => (n == null ? '—' : n.toLocaleString('vi-VN'))
 const today = () =>
@@ -71,6 +75,25 @@ export function Portfolio({ page, tab }) {
     setMarks(next)
     setDirty(true)
   }
+  function applyBook(book) {
+    const {
+      bank = '',
+      other = '',
+      debt = '',
+      mode,
+      includeMarket = 'yes',
+      includeBank = 'yes',
+      includeOther = 'no',
+      reserve = '0',
+      ...stored
+    } = book.goals ?? {}
+    setExternal({ bank, other, debt })
+    setRules({ includeMarket, includeBank, includeOther, reserve })
+    setValues({ ...defaults(), ...stored })
+    toggle(mode !== 'simulation')
+    setEvents(book.events)
+    loadMarks(book.marks)
+  }
   useEffect(() => {
     let active = true
     request('/history')
@@ -78,23 +101,7 @@ export function Portfolio({ page, tab }) {
         if (!active) return
         valueLedger(book.events, null, today())
         historyRows(book.events, book.marks, today())
-        const {
-          bank = '',
-          other = '',
-          debt = '',
-          mode,
-          includeMarket = 'yes',
-          includeBank = 'yes',
-          includeOther = 'no',
-          reserve = '0',
-          ...stored
-        } = book.goals ?? {}
-        setExternal({ bank, other, debt })
-        setRules({ includeMarket, includeBank, includeOther, reserve })
-        setValues({ ...defaults(), ...stored })
-        toggle(mode !== 'simulation')
-        setEvents(book.events)
-        loadMarks(book.marks)
+        applyBook(book)
         setDirty(false)
         setDb({
           csrf,
@@ -110,6 +117,54 @@ export function Portfolio({ page, tab }) {
     }
   }, [reload])
   const ask = (msg) => window.confirm(msg)
+  const goals = {
+    ...external,
+    ...values,
+    ...rules,
+    mode: useNav ? 'personal' : 'simulation',
+  }
+  async function backup() {
+    setError('')
+    try {
+      const json = await encodeBackup({ events, marks, goals }, today())
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(
+        new Blob([json], { type: 'application/json' }),
+      )
+      link.download = 'personal-hub-' + today() + '.json'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+  async function restore(e) {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    setError('')
+    notify('')
+    try {
+      if (file.size > maxBytes) throw Error('Tệp vượt giới hạn 2 MiB.')
+      const book = await parseBackup(await file.text(), today(), ask)
+      if (!book.events.length && db.hasSavedEvents)
+        throw Error('Không thể ghi đè bằng sổ trống.')
+      if (
+        !ask(
+          'Thay toàn bộ sổ hiện tại, kể cả thay đổi chưa lưu, bằng ' +
+            book.events.length +
+            ' giao dịch, ' +
+            book.marks.length +
+            ' phiên giá, số dư và mục tiêu từ bản sao?',
+        )
+      )
+        return
+      applyBook(book)
+      notify('Đã khôi phục bản nháp. Kiểm tra rồi bấm Lưu thay đổi.')
+    } catch (e) {
+      setError(e.message)
+    }
+  }
   async function save() {
     setSaving(true)
     storageFail('')
@@ -125,12 +180,7 @@ export function Portfolio({ page, tab }) {
           revision: db.revision,
           events: checked,
           marks,
-          goals: {
-            ...external,
-            ...values,
-            ...rules,
-            mode: useNav ? 'personal' : 'simulation',
-          },
+          goals,
         }),
       })
       setEvents(checked)
@@ -142,7 +192,8 @@ export function Portfolio({ page, tab }) {
       setSaving(false)
     }
   }
-  const trade = kind === 'buy' || kind === 'sell'
+  const trade = ['buy', 'sell', 'rights'].includes(kind)
+  const noncash = ['split', 'stockDividend'].includes(kind)
   const { rows, nav, cash, realized, income } = valueLedger(
     events,
     snapshot,
@@ -188,7 +239,8 @@ export function Portfolio({ page, tab }) {
     const event = {
       day: data.day,
       kind,
-      amount: Number(data.amount),
+      amount: noncash ? 0 : Number(data.amount),
+      ...(kind === 'split' ? { before: Number(data.before) } : {}),
       symbol: data.symbol?.trim().toUpperCase(),
       qty: Number(data.qty || 0),
       fee: Number(data.fee || 0),
@@ -208,7 +260,10 @@ export function Portfolio({ page, tab }) {
     )
       return
     if (update([...events, event], event)) {
-      form.elements.namedItem('amount').value = ''
+      for (const name of ['amount', 'qty', 'before', 'fee']) {
+        const field = form.elements.namedItem(name)
+        if (field) field.value = name === 'fee' ? '0' : ''
+      }
       form.closest('dialog').close()
     }
   }
@@ -500,28 +555,58 @@ export function Portfolio({ page, tab }) {
                           </select>
                         </label>
                       )}
-                      {(trade || kind === 'dividend') && (
+                      {(trade || noncash || kind === 'dividend') && (
                         <label>
                           Mã
                           <input required name="symbol" maxLength={10} />
                         </label>
                       )}
-                      {trade && (
+                      {kind === 'split' && (
                         <label>
-                          Số cổ phiếu
+                          Số cổ phiếu trước chia tách
+                          <input
+                            type="number"
+                            name="before"
+                            min="1"
+                            step="1"
+                            required
+                          />
+                        </label>
+                      )}
+                      {noncash && (
+                        <p>
+                          Nhập số nguyên thực tế. Tổng giá vốn và tiền mặt giữ
+                          nguyên. Ghi riêng tiền bán phần lẻ nếu có.
+                        </p>
+                      )}
+                      {kind === 'rights' && (
+                        <p>
+                          Chỉ ghi quyền đã thực hiện. Giá mua và phí sẽ trừ vào
+                          tiền mặt khi ghi tăng số cổ phiếu.
+                        </p>
+                      )}
+                      {(trade || noncash) && (
+                        <label>
+                          {kind === 'split'
+                            ? 'Tổng số cổ phiếu sau chia tách'
+                            : kind === 'stockDividend'
+                            ? 'Số cổ phiếu nhận thêm'
+                            : 'Số cổ phiếu'}
                           <input
                             type="number"
                             required
                             name="qty"
-                            min="100"
-                            step="100"
+                            min={kind === 'buy' ? 100 : 1}
+                            step={kind === 'buy' ? 100 : 1}
                           />
                         </label>
                       )}
-                      <label>
-                        {trade ? 'Giá/CP' : 'Số tiền'}
-                        <input type="number" required min="1" name="amount" />
-                      </label>
+                      {!noncash && (
+                        <label>
+                          {trade ? 'Giá/CP' : 'Số tiền'}
+                          <input type="number" required min="1" name="amount" />
+                        </label>
+                      )}
                       {trade && (
                         <label>
                           Tổng phí và thuế
@@ -548,6 +633,23 @@ export function Portfolio({ page, tab }) {
                       />
                     </label>
                     {notice && <p role="status">{notice}</p>}
+                    <h3>Sao lưu danh mục</h3>
+                    <p>
+                      Bao gồm giao dịch, giá, số dư và mục tiêu hiện tại. Tệp
+                      riêng tư, không mã hóa.
+                    </p>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={backup}
+                    >
+                      Sao lưu danh mục
+                    </button>
+                    <label>
+                      Khôi phục danh mục (.json)
+                      <input type="file" accept=".json" onChange={restore} />
+                    </label>
+                    <h3>Chỉ giao dịch</h3>
                     <div className="ledger-actions">
                       <a
                         className="button secondary"
@@ -704,7 +806,11 @@ export function Portfolio({ page, tab }) {
                             {labels[r.kind]}{' '}
                             {r.source === 'bank' ? '· chuyển nội bộ ' : ''}
                             {r.symbol}{' '}
-                            {['buy', 'sell'].includes(r.kind)
+                            {r.kind === 'split'
+                              ? r.before + ' → ' + r.qty + ' CP'
+                              : r.kind === 'stockDividend'
+                              ? '+' + r.qty + ' CP'
+                              : ['buy', 'sell', 'rights'].includes(r.kind)
                               ? r.qty +
                                 ' × ' +
                                 money(r.amount) +

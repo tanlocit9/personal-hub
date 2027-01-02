@@ -100,7 +100,15 @@ fn validate_book(events: &[Value], marks: &[Close], today: NaiveDate) -> Result<
         );
         previous = Some(date);
         let amount = e["amount"].as_i64().unwrap_or_default();
-        ensure!((1..=MAX_AMOUNT).contains(&amount), "Sai số tiền.");
+        let noncash = matches!(e["kind"].as_str(), Some("split" | "stockDividend"));
+        if noncash {
+            ensure!(
+                e["amount"].as_i64() == Some(0) && e["fee"].as_i64() == Some(0),
+                "Sự kiện cổ phiếu không ghi tiền."
+            );
+        } else {
+            ensure!((1..=MAX_AMOUNT).contains(&amount), "Sai số tiền.");
+        }
         let symbol = e["symbol"].as_str().unwrap_or_default();
         let kind = e["kind"].as_str().unwrap_or_default();
         let tcbs = e["source"] == "tcbs";
@@ -140,24 +148,40 @@ fn validate_book(events: &[Value], marks: &[Close], today: NaiveDate) -> Result<
                 );
             }
             "dividend" if symbol_ok(symbol) => cash += i128::from(amount),
-            "buy" | "sell" if symbol_ok(symbol) => {
+            "split" | "stockDividend" if symbol_ok(symbol) => {
+                let qty = i128::from(e["qty"].as_i64().unwrap_or_default());
+                let position = shares.entry(symbol).or_default();
+                ensure!(*position > 0 && qty > 0, "Thiếu vị thế hoặc số cổ phiếu.");
+                if kind == "split" {
+                    ensure!(
+                        e["before"].as_i64().map(i128::from) == Some(*position) && qty != *position,
+                        "Sai số cổ phiếu trước chia tách."
+                    );
+                    *position = qty;
+                } else {
+                    *position += qty;
+                }
+                ensure!(*position <= i128::from(MAX_AMOUNT), "Vị thế quá lớn.");
+            }
+            "buy" | "sell" | "rights" if symbol_ok(symbol) => {
                 let qty = e["qty"].as_i64().unwrap_or_default();
                 let fee = e["fee"].as_i64().unwrap_or(-1);
                 ensure!(
                     (1..=MAX_AMOUNT).contains(&qty)
-                        && (qty % 100 == 0 || e["source"] == "tcbs")
+                        && (kind != "buy" || qty % 100 == 0 || tcbs)
                         && (0..=MAX_AMOUNT).contains(&fee),
                     "Sai khối lượng hoặc phí."
                 );
                 let gross = i128::from(amount) * i128::from(qty);
                 let position = shares.entry(symbol).or_default();
-                let sign = if kind == "buy" { 1i128 } else { -1 };
+                let sign = if kind == "sell" { -1i128 } else { 1 };
                 *position += sign * i128::from(qty);
                 ensure!(
-                    *position >= 0 && gross + i128::from(fee) <= i128::from(MAX_AMOUNT),
+                    (0..=i128::from(MAX_AMOUNT)).contains(position)
+                        && gross + i128::from(fee) <= i128::from(MAX_AMOUNT),
                     "Sai vị thế hoặc giá trị."
                 );
-                if kind == "buy" {
+                if kind != "sell" {
                     pending.retain(|due, _| *due > date);
                     let free = (cash - pending.values().sum::<i128>()).max(0);
                     let advance = (gross + i128::from(fee) - free).max(0);
@@ -341,6 +365,40 @@ mod tests {
         validate_book(&events, std::slice::from_ref(&mark), today).unwrap();
         mark.session = "2026-01-04".into();
         assert!(validate_book(&events, &[mark], today).is_err());
+    }
+
+    #[tokio::test]
+    async fn corporate_actions_roundtrip_and_reject_invalid_replacement() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let db = crate::infra::sqlite::open(dir.path()).await?;
+        let book: Book = serde_json::from_value(serde_json::json!({
+        "revision":0,"goals":{"bank":"500000"},"marks":[{"session":"2026-01-05","prices":{"AAA":10000}}],
+        "events":[
+        {"day":"2026-01-05","kind":"deposit","amount":2000000},
+        {"day":"2026-01-05","kind":"buy","symbol":"AAA","amount":10000,"fee":0,"qty":100},
+        {"day":"2026-01-05","kind":"split","symbol":"AAA","amount":0,"fee":0,"before":100,"qty":200},
+        {"day":"2026-01-05","kind":"stockDividend","symbol":"AAA","amount":0,"fee":0,"qty":7},
+        {"day":"2026-01-05","kind":"rights","symbol":"AAA","amount":10000,"fee":200,"qty":3},
+        {"day":"2026-01-05","kind":"sell","symbol":"AAA","amount":10000,"fee":0,"qty":210}
+        ]}))?;
+        let expected = book.events.clone();
+        save(&db, book).await?;
+        for (i, key, value) in [
+            (2, "before", 99),
+            (3, "fee", 1),
+            (4, "qty", 100),
+            (5, "qty", 211),
+        ] {
+            let mut bad = load(&db).await?;
+            bad.events[i][key] = value.into();
+            assert!(save(&db, bad).await.is_err());
+        }
+        let saved = load(&db).await?;
+        assert_eq!(saved.events, expected);
+        assert_eq!(saved.revision, 1);
+        assert_eq!(saved.goals["bank"], "500000");
+        db.close().await;
+        Ok(())
     }
 
     #[tokio::test]
