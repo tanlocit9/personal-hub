@@ -213,7 +213,15 @@ impl MailSync<'_> {
         let mut listed = Vec::new();
         let mut next = None;
         loop {
-            let page = match self.mailbox.page(label_id, next.as_deref()).await {
+            let page = match self
+                .mailbox
+                .page(
+                    label_id,
+                    next.as_deref(),
+                    (label.mail_type == "tcbs_daily").then_some(super::tcbs::QUERY),
+                )
+                .await
+            {
                 Ok(page) => page,
                 Err(error) => return record_issue(&mut report.label_errors, &label.name, error),
             };
@@ -254,7 +262,12 @@ impl MailSync<'_> {
         let matched: Vec<_> = self
             .labels
             .iter()
-            .filter_map(|(label_id, label)| message.has_label(label_id).then_some(*label))
+            .filter_map(|(label_id, label)| {
+                (message.has_label(label_id)
+                    && (label.mail_type != "tcbs_daily"
+                        || super::tcbs::is_daily(message.sender(), message.subject())))
+                .then_some(*label)
+            })
             .collect();
         if matched.is_empty() {
             sqlx::query(

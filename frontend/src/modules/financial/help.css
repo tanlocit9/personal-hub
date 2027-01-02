@@ -1,0 +1,76 @@
+.term-help {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 26px;
+  height: 26px;
+  cursor: help;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  margin-inline-start: 3px;
+  background: transparent;
+  color: #446694;
+  position: relative;
+  z-index: 1;
+}
+.term-help:is(:hover, :focus-visible, [aria-describedby]) {
+  background: #dfebff;
+  color: #174caf;
+}
+.fire-card .term-help {
+  color: #d6e7ff;
+}
+.fire-card .term-help:is(:hover, :focus-visible, [aria-describedby]) {
+  background: #ffffff30;
+  color: white;
+}
+.financial-hint {
+  position: fixed;
+  z-index: 1000;
+  background: #102443;
+  color: white;
+  box-shadow: 0 6px 22px #08172e3d;
+  border: 1px solid #ffffff30;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 450;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.investment,
+.fire-card {
+  position: relative;
+  isolation: isolate;
+}
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+.card-link:focus-visible::after {
+  outline: 3px solid #5090eb;
+  outline-offset: 2px;
+}
+.position-label {
+  display: none;
+}
+@container (max-width:730px) {
+  .portfolio thead .term-help,
+  .portfolio td:has(.position-label)::before {
+    display: none;
+  }
+  .portfolio td .position-label {
+    display: inline;
+    color: var(--muted);
+    text-align: left;
+    flex: none;
+  }
+}

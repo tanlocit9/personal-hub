@@ -172,3 +172,66 @@ async fn save(db: &SqlitePool, mail: &Candidate, result: &MailExtraction) -> Res
     .context("Could not save the extracted statement fields")?;
     Ok(saved.rows_affected() > 0)
 }
+
+// Only expose dated fields from the active parser and current mail revision.
+#[derive(FromRow, Serialize)]
+pub(super) struct StatementDue {
+    bank: Option<String>,
+    due: String,
+    total: i64,
+    minimum: Option<i64>,
+}
+
+pub(super) async fn upcoming(
+    db: &SqlitePool,
+    today: chrono::NaiveDate,
+) -> Result<Vec<StatementDue>> {
+    Ok(sqlx::query_as(
+      "SELECT e.bank_key AS bank, json_extract(e.fields,'$.due') AS due,
+              json_extract(e.fields,'$.total') AS total, json_extract(e.fields,'$.minimum') AS minimum
+       FROM financial_mail_extractions e
+       JOIN mail_messages m ON m.id=e.mail_id AND m.content_revision=e.content_revision
+       JOIN financial_mail_links f ON f.mail_id=e.mail_id AND f.bank_key IS e.bank_key
+       WHERE e.parser_version=?1 AND e.status='extracted'
+       AND EXISTS (SELECT 1 FROM financial_mail_labels l WHERE l.mail_id=e.mail_id AND l.mail_type=?2)
+       AND json_extract(e.fields,'$.due') BETWEEN ?3 AND date(?3,'+30 days')
+       ORDER BY due, e.mail_id")
+       .bind(PARSER_VERSION).bind(CREDIT_CARD_STATEMENT).bind(today.to_string())
+       .fetch_all(db).await?)
+}
+
+#[cfg(test)]
+mod upcoming_tests {
+    use super::*;
+    #[tokio::test]
+    async fn only_current_card_statements_inside_window() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let db = crate::infra::sqlite::open(dir.path()).await?;
+        sqlx::query("INSERT INTO mail_messages(id,source,mailbox,message_id,synced_at,body_text,html_text,attachments) VALUES(1,'gmail','demo','one',0,'','','[]')").execute(&db).await?;
+        sqlx::query("INSERT INTO financial_mail_links VALUES(1,'vib')")
+            .execute(&db)
+            .await?;
+        sqlx::query("INSERT INTO financial_mail_labels VALUES(1,'card','demo',?)")
+            .bind(CREDIT_CARD_STATEMENT)
+            .execute(&db)
+            .await?;
+        sqlx::query(
+            "INSERT INTO financial_mail_extractions VALUES(1,1,?,'vib','extracted',?,NULL)",
+        )
+        .bind(PARSER_VERSION)
+        .bind(serde_json::json!({"total":2000,"due":"2026-02-01"}).to_string())
+        .execute(&db)
+        .await?;
+        let day = chrono::NaiveDate::from_ymd_opt(2026, 2, 1).unwrap();
+        assert!(upcoming(&db, day - chrono::Duration::days(31))
+            .await?
+            .is_empty());
+        assert_eq!(upcoming(&db, day).await?[0].total, 2000);
+        sqlx::query("UPDATE mail_messages SET content_revision=2")
+            .execute(&db)
+            .await?;
+        assert!(upcoming(&db, day).await?.is_empty());
+        db.close().await;
+        Ok(())
+    }
+}

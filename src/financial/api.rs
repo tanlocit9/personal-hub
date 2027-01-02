@@ -22,8 +22,11 @@ struct Web {
 
 pub(super) fn router(app: Financial, origin: String) -> Router {
     Router::new()
+        .route("/api/financial/history", get(history).post(save_history))
         .route("/api/financial/mail", get(mail))
+        .route("/api/financial/due", get(due))
         .route("/api/financial/mail/{id}", get(mail_detail))
+        .route("/api/financial/tcbs/{id}", post(tcbs_report))
         .route("/api/financial/mail/sync", post(sync))
         .route("/api/financial/gmail/connect", post(connect))
         .route("/oauth/callback", get(callback))
@@ -41,6 +44,41 @@ struct MailQuery {
     label: Option<String>,
     bank: Option<String>,
     mail_type: Option<String>,
+}
+
+async fn history(State(web): State<Web>) -> Response {
+    let result = super::history::load(&web.app.db)
+        .await
+        .map(|book| json!({"csrf":web.csrf,"book":book}));
+    let mut response = respond(result);
+    response.headers_mut().insert(
+        "cache-control",
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    response
+}
+
+async fn save_history(
+    State(web): State<Web>,
+    headers: HeaderMap,
+    Json(book): Json<super::history::Book>,
+) -> Response {
+    if !valid_csrf(&web, &headers) {
+        return error(StatusCode::FORBIDDEN, "Reload the page and try again");
+    }
+    respond(super::history::save(&web.app.db, book).await)
+}
+
+async fn due(State(web): State<Web>) -> Response {
+    let today = chrono::Utc::now()
+        .with_timezone(&chrono::FixedOffset::east_opt(7 * 3600).unwrap())
+        .date_naive();
+    let mut response = respond(super::extraction::upcoming(&web.app.db, today).await);
+    response.headers_mut().insert(
+        "cache-control",
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    response
 }
 
 async fn mail(State(web): State<Web>, Query(query): Query<MailQuery>) -> Response {
@@ -96,6 +134,22 @@ async fn mail_detail(State(web): State<Web>, Path(id): Path<String>) -> Response
         Ok(None) => error(StatusCode::NOT_FOUND, "Mail not found"),
         Err(err) => error(StatusCode::INTERNAL_SERVER_ERROR, &err.to_string()),
     }
+}
+
+async fn tcbs_report(
+    State(web): State<Web>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
+    if !valid_csrf(&web, &headers) {
+        return error(StatusCode::FORBIDDEN, "Reload the page and try again");
+    }
+    let mut response = respond(super::tcbs::report(&web.app, &id).await);
+    response.headers_mut().insert(
+        "cache-control",
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    response
 }
 
 async fn sync(State(web): State<Web>, headers: HeaderMap) -> Response {

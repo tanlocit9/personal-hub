@@ -1,6 +1,9 @@
+import { Upcoming } from './Upcoming.jsx'
+import { Dialog } from './Dialog.jsx'
+import { MailTrades } from './Daily.jsx'
 import { useEffect, useRef, useState } from 'react'
 
-const api = '/api/financial'
+import { request } from './request.js'
 const dateTime = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
 })
@@ -9,18 +12,11 @@ function formatDate(value) {
   return Number.isFinite(value) && Math.abs(value) <= 8.64e15 ? dateTime.format(value) : '—'
 }
 
-async function request(path, options) {
-  const response = await fetch(api + path, options)
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.error || `Yêu cầu thất bại (HTTP ${response.status}).`)
-  return data
-}
-
 function mailTypes(message) {
   return [...new Set(message.labels.map(label => label.mail_type))]
 }
 
-function MailDetail({ message, banks, typeNames, revision, onClose }) {
+function MailDetail({ csrf, message, banks, typeNames, revision, onClose }) {
   const [result, setResult] = useState(null)
   const heading = useRef(null)
 
@@ -54,6 +50,7 @@ function MailDetail({ message, banks, typeNames, revision, onClose }) {
       {!result && <p role="status">Đang tải nội dung…</p>}
       {result?.error && <p className="error" role="alert">{result.error}</p>}
       {result?.data && <>
+        {mailTypes(message).includes('tcbs_daily') && <MailTrades message={message} csrf={csrf} />}
         <StatementExtraction result={result.data.extraction} />
         <pre className="body-text">{result.data.body_text.trim() || 'Email này không có nội dung văn bản.'}</pre>
         {result.data.attachments.length > 0 && (
@@ -109,7 +106,7 @@ export function Financial() {
     if (oauth === 'connected') setNotice('Đã kết nối Gmail.')
     if (oauth === 'wrong-mailbox') setActionError('Thư mục dữ liệu đã gắn với một tài khoản Gmail khác. Hãy chọn lại tài khoản cũ hoặc dùng thư mục dữ liệu riêng.')
     if (oauth === 'failed') setActionError('Kết nối Gmail thất bại. Vui lòng thử lại.')
-    if (oauth) history.replaceState(null, '', '/financial')
+    if (oauth) history.replaceState(null, '', '/financial?view=mail')
   }, [])
 
   useEffect(() => {
@@ -204,11 +201,12 @@ export function Financial() {
     <main className="workspace">
       <header className="page-header">
         <div><h1>Thư tài chính</h1><p>Đồng bộ và xem thư Gmail đã lưu.</p></div>
+<Dialog title="Kết nối và đồng bộ Gmail" trigger="Đồng bộ Gmail">
         <button className="button primary" onClick={() => action('sync')}
           disabled={!connected || Boolean(pending) || Boolean(view?.config_error)}>
           {pending === 'sync' ? 'Đang đồng bộ…' : 'Đồng bộ Gmail'}
         </button>
-      </header>
+
 
       <section className="panel connection" aria-label="Kết nối Gmail">
         <div>
@@ -220,6 +218,10 @@ export function Financial() {
         </button>
       </section>
 
+{notice && <p role="status">{notice}</p>}
+ {(actionError || view?.config_error) && <p role="alert">{actionError || view.config_error}</p>}
+ </Dialog></header>
+      <Upcoming revision={revision} />
       {notice && <p className="notice" role="status">{notice}</p>}
       {(actionError || view?.config_error) && <p className="error" role="alert">{actionError || view.config_error}</p>}
 
@@ -286,7 +288,7 @@ export function Financial() {
             </nav>
           )}
         </section>
-        {selectedMessage && <MailDetail key={selectedMessage.message_id} message={selectedMessage} banks={view.banks}
+        {selectedMessage && <MailDetail csrf={view.csrf} key={selectedMessage.message_id} message={selectedMessage} banks={view.banks}
           typeNames={typeNames} revision={revision} onClose={closeMail} />}
       </div>
     </main>

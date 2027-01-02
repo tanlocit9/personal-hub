@@ -1,0 +1,84 @@
+.book-tools,
+.close-list > div {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 12px 0;
+}
+.book-tools span {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.close-list {
+  max-height: 400px;
+  overflow: auto;
+}
+.close-list > div {
+  border-top: 1px solid var(--line);
+  padding: 8px 4px;
+  justify-content: space-between;
+}
+.close-list label {
+  max-width: 160px;
+}
+.nav-history svg,
+.scenario svg {
+  display: block;
+  width: 100%;
+  background: #f5f9fe;
+  border-radius: 10px;
+}
+.scenario,
+.nav-history {
+  overflow-wrap: anywhere;
+}
+.portfolio :is(.scenario, .nav-history) .balances {
+  margin-block: 14px;
+}
+.portfolio :is(.scenario, .nav-history) .balances > div {
+  background: #f6f9ff;
+}
+.scenario .compare-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 12px;
+  margin-block: 1rem;
+}
+.scenario .compare-list article {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--line);
+  border-radius: 12px;
+}
+.scenario h3 {
+  margin-top: 1.6rem;
+}
+.scenario .impact {
+  padding: 14px;
+  background: var(--subtle);
+  color: #193e7c;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.portfolio .trend table {
+  table-layout: fixed;
+  font-size: 0.85rem;
+}
+.portfolio .trend td,
+.portfolio .trend th {
+  padding: 0.5rem 0.25rem;
+  overflow-wrap: anywhere;
+}
+.portfolio .trend button {
+  padding: 0.4rem;
+  max-width: 100%;
+  white-space: normal;
+}
+.portfolio .trend,
+.portfolio .contribution {
+  min-width: 0;
+}
+.portfolio .balances.return-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+}
