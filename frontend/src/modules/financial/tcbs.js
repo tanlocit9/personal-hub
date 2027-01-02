@@ -81,7 +81,7 @@ export function parseDaily(text, message) {
 }
 
 // Preserve distinct fills within one statement. Require review of overlaps across reports or manual records.
-export function combine(events, report) {
+export function combine(events, report, confirmOverlap = () => false) {
   if (
     !report.length ||
     report.some((row) =>
@@ -97,5 +97,47 @@ export function combine(events, report) {
     throw Error(
       'Có giao dịch trùng hoặc đã nhập. Kiểm tra sổ trước khi tiếp tục.',
     )
+  // A broker may split a manually booked order across multiple fills.
+  const groups = new Map()
+  for (const r of report) {
+    const key = [r.day, r.kind, r.symbol].join(' ')
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(r)
+  }
+  for (const [key, fills] of groups) {
+    const existing = events.filter(
+      (e) => [e.day, e.kind, e.symbol].join(' ') === key,
+    )
+    if (!existing.length) continue
+    const totals = (rows) =>
+      rows.reduce(([q, v], r) => [q + r.qty, v + r.qty * r.amount], [0, 0])
+    const [qty, gross] = totals(fills)
+    const [booked, value] = totals(existing)
+    if (
+      (qty === booked && gross === value) ||
+      existing.some((e) => e.qty === qty && e.qty * e.amount === gross) ||
+      fills.some((e) => e.qty === booked && e.qty * e.amount === value)
+    )
+      throw Error(
+        'Trùng tổng khối lượng và giá trị giao dịch ' +
+          key +
+          '. Đối chiếu sổ trước khi ghi.',
+      )
+    if (
+      !confirmOverlap(
+        key +
+          ' · Sổ có ' +
+          booked +
+          ' CP (' +
+          value +
+          ' đ), báo cáo có ' +
+          qty +
+          ' CP (' +
+          gross +
+          ' đ). Chỉ tiếp tục khi đã xác minh toàn bộ lệnh là giao dịch riêng.',
+      )
+    )
+      throw Error('Đã dừng để đối chiếu giao dịch có thể trùng.')
+  }
   return [...events, ...report].sort((a, b) => a.day.localeCompare(b.day))
 }

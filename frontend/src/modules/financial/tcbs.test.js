@@ -41,3 +41,18 @@ test('reject incomplete or inconsistent statements', () => {
   ])
     assert.throws(() => parseDaily(bad, message))
 })
+
+test('manual aggregate blocks split fills and partial overlaps require review', () => {
+  const trades = parseDaily(text, message)
+  const manual = {
+    kind: 'buy',
+    symbol: 'AAA',
+    day: trades[0].day,
+    amount: 10000,
+    qty: 200,
+  }
+  assert.throws(() => combine([manual], trades, () => true), /Trùng tổng/)
+  const partial = { ...manual, qty: 300 }
+  assert.throws(() => combine([partial], trades), /đối chiếu/)
+  assert.equal(combine([partial], trades, () => true).length, 3)
+})

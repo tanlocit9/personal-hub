@@ -14,14 +14,54 @@ export function valueLedger(events, snapshot, today) {
     income = 0,
     latest = ''
   const positions = new Map()
-  for (const { kind, day, symbol, qty, amount, fee, source } of events) {
+  const fills = new Set()
+  const pending = new Map()
+  for (const {
+    kind,
+    day,
+    symbol,
+    qty,
+    amount,
+    fee,
+    source,
+    messageId,
+    line,
+    settlement,
+  } of events) {
+    if (source === 'tcbs') {
+      const key = JSON.stringify([messageId, line])
+      if (
+        !['buy', 'sell'].includes(kind) ||
+        typeof messageId !== 'string' ||
+        !messageId.trim() ||
+        !positive(line) ||
+        fills.has(key) ||
+        !date(settlement) ||
+        settlement < day
+      )
+        throw Error('Sai ngày thanh toán hoặc trùng dòng TCBS.')
+      fills.add(key)
+      if (kind === 'sell' && settlement > day)
+        pending.set(
+          settlement,
+          (pending.get(settlement) ?? 0) + qty * amount - fee,
+        )
+    }
     if (!date(day) || day < latest || day > today)
       throw Error('Nhập theo thứ tự ngày, đến hôm nay.')
     latest = day
     if (!positive(amount)) throw Error('Số tiền phải là số nguyên dương.')
     if (kind === 'deposit') cash += amount
-    else if (kind === 'withdraw') cash -= amount
-    else if (kind === 'dividend') {
+    else if (kind === 'withdraw') {
+      cash -= amount
+      let reserved = 0
+      for (const [due, net] of pending) {
+        if (due <= day) pending.delete(due)
+        else reserved += net
+      }
+      if (cash < reserved && reserved > 0)
+        throw Error('Tiền bán TCBS còn chờ thanh toán vào ngày ' + day + '.')
+    } else if (kind === 'dividend') {
       if (!ticker(symbol)) throw Error('Kiểm tra mã.')
       income += amount
       cash += amount
@@ -33,6 +73,7 @@ export function valueLedger(events, snapshot, today) {
         (source !== 'tcbs' && qty % 100) ||
         !Number.isSafeInteger(fee) ||
         fee < 0 ||
+        (source === 'tcbs' && kind === 'sell' && fee > qty * amount) ||
         !positive(qty * amount + fee)
       )
         throw Error('Kiểm tra mã, lô 100, giá và phí.')

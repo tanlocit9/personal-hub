@@ -87,7 +87,7 @@ export function History({
       const additions = []
       for (const file of files) {
         const data = JSON.parse(await file.text())
-        const mark = importClose(data, today, marks.at(-1), (msg) =>
+        const mark = importClose(data, today, null, (msg) =>
           window.confirm(msg),
         )
         if (additions.some((m) => m.session === mark.session))
@@ -153,6 +153,19 @@ export function History({
               <div key={m.session}>
                 <span>
                   {m.session} · {active ? fmt(rows[i].nav) + ' đ' : '—'}
+                  {m.evidence && (
+                    <details>
+                      <summary>{m.evidence.source}</summary>
+                      {m.evidence.fetchedAt} {m.evidence.sourceUnit}
+                      {Object.entries(m.evidence.dataVersions ?? {}).map(
+                        ([code, v]) => (
+                          <div key={code}>
+                            {code} · {v}
+                          </div>
+                        ),
+                      )}
+                    </details>
+                  )}
                 </span>
                 <button
                   type="button"

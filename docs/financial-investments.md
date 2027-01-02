@@ -84,3 +84,9 @@ Bấm biểu tượng thông tin cạnh thuật ngữ để xem giải thích, h
 - So sánh VN-Index được tách vào `frontend/src/modules/financial/features/vnIndex.js`. Giao diện và các phép tính hiện tại không nạp mô-đun này. Điểm chỉ số đã lưu được giữ khi cập nhật giá cùng phiên. Không cần nhập chỉ số để chốt NAV.
 - Chỉ số hiệu suất chỉ hiện khi tính được. Khi thiếu mục tiêu hoặc lợi suất kế hoạch, vẫn có thể xem lãi lỗ thực tế. Để trống kết quả phụ thuộc vào dữ liệu thiếu. Lương chưa có nguồn riêng và không được cộng thêm.
 - FIRE cần dư nợ và số dư của những khoản được chọn. Tài sản bị loại khỏi FIRE có thể để trống. Tổng tài sản ròng cá nhân vẫn cần dữ liệu đầy đủ. Chỉ ghi 0 khi đã xác nhận số dư bằng 0.
+
+### Kiểm tra khi ghi sổ
+
+Sổ chặn báo cáo trùng tổng số lượng và giá trị theo ngày, chiều và mã. Khi chỉ trùng một phần, đối chiếu từng lệnh trước khi xác nhận. Sổ kiểm tra tiền bán chờ về ở từng ngày rút, kể cả khi mở JSON. Không thể hoàn tác đến sổ trống sau khi đã lưu giao dịch.
+
+Nạp nhiều phiên sẽ kiểm tra biến động theo thứ tự ngày cho từng mã. Nếu tệp có thông tin nguồn, mở phiên đã chốt để xem nguồn, thời điểm lấy giá, đơn vị gốc và phiên bản dữ liệu.

@@ -51,7 +51,26 @@ export function importClose(data, today, previous, confirm) {
     )
   )
     throw Error('Đã hủy nạp giá.')
-  return { session: data.session, prices: data.prices }
+  const { source, sourceUnit, fetchedAt, dataVersions } = data
+  if (sourceUnit != null || fetchedAt != null || dataVersions != null) {
+    if (
+      source !== 'omni-query' ||
+      !['VND', 'thousand-VND'].includes(sourceUnit) ||
+      typeof fetchedAt !== 'string' ||
+      !Number.isFinite(Date.parse(fetchedAt)) ||
+      !dataVersions ||
+      Object.keys(dataVersions).length !== Object.keys(data.prices).length ||
+      Object.keys(data.prices).some(
+        (k) => typeof dataVersions[k] !== 'string' || !dataVersions[k],
+      )
+    )
+      throw Error('Thiếu thông tin nguồn giá Omni.')
+  }
+  return {
+    session: data.session,
+    prices: data.prices,
+    evidence: source ? { source, sourceUnit, fetchedAt, dataVersions } : null,
+  }
 }
 
 export function mergeCloses(events, marks, incoming, today, confirm) {
@@ -63,6 +82,48 @@ export function mergeCloses(events, marks, incoming, today, confirm) {
     a.session.localeCompare(b.session),
   )
   historyRows(events, sorted, today)
+  const changed = new Set(incoming.map((m) => m.session))
+  const last = new Map()
+  const warnings = []
+  for (const mark of sorted) {
+    for (const [code, price] of Object.entries(mark.prices)) {
+      const prior = last.get(code)
+      if (
+        prior &&
+        (changed.has(mark.session) || changed.has(prior.session)) &&
+        (price < prior.price / 5 || price > prior.price * 5)
+      )
+        warnings.push(
+          code +
+            ' ' +
+            prior.session +
+            ' (' +
+            prior.price +
+            ') → ' +
+            mark.session +
+            ' (' +
+            price +
+            ')',
+        )
+      last.set(code, { price, session: mark.session })
+    }
+  }
+  for (const mark of incoming) {
+    const old = marks.find((m) => m.session === mark.session)
+    for (const [code, price] of Object.entries(mark.prices)) {
+      const prior = old?.prices[code]
+      if (prior && (price < prior / 5 || price > prior * 5))
+        warnings.push(code + ' ' + mark.session + ' ' + prior + ' → ' + price)
+    }
+  }
+  if (
+    warnings.length &&
+    !confirm(
+      'Biến động giá bất thường, kiểm tra đơn vị VND/cổ phiếu: ' +
+        warnings.join(', '),
+    )
+  )
+    return null
   if (replace && !confirm('Thay giá các ngày đã có trong lịch sử?')) return null
   return sorted
 }
@@ -77,4 +138,11 @@ export function settlement(events, day, cash) {
   )
   const receivable = pending.reduce((n, e) => n + e.amount * e.qty - e.fee, 0)
   return { pending, receivable, available: cash - receivable }
+}
+
+export function canUndo(events, hasSavedEvents) {
+  if (!events.length) return false
+  if (!hasSavedEvents) return true
+  const id = events.at(-1).messageId
+  return id ? events.some((e) => e.messageId !== id) : events.length > 1
 }

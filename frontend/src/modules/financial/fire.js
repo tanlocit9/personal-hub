@@ -97,6 +97,11 @@ export function project({
     market += flow * share
     outside += flow * (1 - share)
     const schedule = debtMonth(debt, after, debtRate, inflation, m)
+    // Round-off when the final withdrawal exactly exhausts both buckets.
+    if (Math.abs(market + outside) < 1e-6) {
+      market = 0
+      outside = 0
+    }
     const next = market + outside - schedule.outstanding
     if (market + outside < 0) {
       shortfall = m

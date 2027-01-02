@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  canUndo,
   importClose,
   currentClose,
   transfer,
@@ -203,4 +204,88 @@ test('seeded risk illustration is repeatable and converges to baseline at zero v
   assert.equal(noRisk.reached, 0)
   assert.deepEqual(riskPaths(input, 15, 50), riskPaths(input, 15, 50))
   assert.throws(() => riskPaths(input, -1))
+})
+
+test('merge compares changed sessions in chronological order even across missing symbols', () => {
+  const a = { session: start, prices: { TNG: 20000 } }
+  const b = { session: end, prices: { TNG: 20000000 } }
+  const gap = { session: '2026-01-06', prices: { AAA: 10000 } }
+  assert.equal(mergeCloses([deposit], [], [b, gap, a], end, no), null)
+  assert.equal(mergeCloses(events, [b], [a], end, no), null)
+  assert.deepEqual(mergeCloses(events, [], [b, a], end, yes), [a, b])
+})
+test('query evidence survives import and replacement clears old versions', () => {
+  const dataVersions = { TNG: 'v1' }
+  const mark = importClose(
+    {
+      ...snapshot,
+      source: 'omni-query',
+      dataVersions,
+      sourceUnit: 'VND',
+      fetchedAt: start + 'T00:00:00Z',
+    },
+    end,
+    null,
+    no,
+  )
+  assert.deepEqual(mark.evidence.dataVersions, dataVersions)
+  const other = importClose(snapshot, end, null, no)
+  assert.equal(
+    mergeCloses(events, [mark], [other], end, yes)[0].evidence.dataVersions,
+    undefined,
+  )
+  assert.throws(() =>
+    importClose({ ...snapshot, dataVersions }, end, null, yes),
+  )
+})
+test('undo keeps persisted books nonempty and allows an unsaved first row', () => {
+  assert.equal(canUndo([deposit], true), false)
+  assert.equal(canUndo([deposit], false), true)
+  assert.equal(canUndo(events, true), true)
+  assert.equal(canUndo([{ messageId: 'm' }, { messageId: 'm' }], true), false)
+})
+test('withdrawal replay reserves net proceeds through the day before settlement', () => {
+  const sale = {
+    ...buy,
+    kind: 'sell',
+    source: 'tcbs',
+    messageId: 'm',
+    line: 1,
+    settlement: '2026-01-07',
+  }
+  const withdraw = { kind: 'withdraw', amount: 10000001, day: '2026-01-06' }
+  assert.throws(
+    () => valueLedger([...events, sale, withdraw], null, end),
+    /TCBS/,
+  )
+  assert.throws(() => valueLedger([...events, sale, sale], null, end), /TCBS/)
+  assert.throws(
+    () =>
+      valueLedger(
+        [...events, { ...sale, settlement: '2026-01-01' }],
+        null,
+        end,
+      ),
+    /TCBS/,
+  )
+  assert.equal(
+    valueLedger(
+      [...events, sale, { ...withdraw, day: sale.settlement }],
+      null,
+      end,
+    ).cash,
+    19999999,
+  )
+})
+test('exact depletion is independent of market allocation', () => {
+  const base = {
+    ...goalState(assumptions, true, 12e6).input,
+    marketShare: 1 / 3,
+    monthly: -1e6,
+    years: 1,
+  }
+  const r = project(base)
+  assert.equal(r.shortfall, null)
+  assert.equal(r.balances.at(-1), 0)
+  assert.equal(project({ ...base, capital: 11999999 }).shortfall, 12)
 })

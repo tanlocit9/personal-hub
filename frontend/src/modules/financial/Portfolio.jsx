@@ -1,4 +1,5 @@
 import {
+  canUndo,
   currentClose,
   importClose,
   mergeCloses,
@@ -94,7 +95,11 @@ export function Portfolio({ page, tab }) {
         setEvents(book.events)
         loadMarks(book.marks)
         setDirty(false)
-        setDb({ csrf, revision: book.revision })
+        setDb({
+          csrf,
+          revision: book.revision,
+          hasSavedEvents: book.events.length > 0,
+        })
       })
       .catch((e) => {
         if (active) storageFail(e.message)
@@ -125,7 +130,7 @@ export function Portfolio({ page, tab }) {
           },
         }),
       })
-      setDb({ ...db, revision })
+      setDb({ ...db, revision, hasSavedEvents: events.length > 0 })
       setDirty(false)
     } catch (e) {
       storageFail(e.message)
@@ -147,6 +152,10 @@ export function Portfolio({ page, tab }) {
   }
   function update(next, linked, undo = false) {
     try {
+      if (!next.length && db.hasSavedEvents)
+        throw Error(
+          'Không thể xóa hết giao dịch đã lưu. Hãy thay sổ bằng tệp đã chỉnh sửa.',
+        )
       valueLedger(next, null, today())
       if (linked?.source === 'bank') {
         const balances = transfer(
@@ -238,7 +247,7 @@ export function Portfolio({ page, tab }) {
           }
         }
       } else {
-        const mark = importClose(data, today(), marks.at(-1), (msg) =>
+        const mark = importClose(data, today(), null, (msg) =>
           window.confirm(msg),
         )
         const next = mergeCloses(events, marks, [mark], today(), (msg) =>
@@ -356,8 +365,8 @@ export function Portfolio({ page, tab }) {
               {isFire
                 ? 'Mục tiêu FIRE'
                 : tab === 'daily'
-                  ? 'TCBS Daily'
-                  : 'Danh mục đầu tư'}
+                ? 'TCBS Daily'
+                : 'Danh mục đầu tư'}
               {isFire ? (
                 <Help term="FIRE" />
               ) : tab === 'daily' ? (
@@ -531,7 +540,7 @@ export function Portfolio({ page, tab }) {
                       </label>
                       <button
                         className="button secondary"
-                        disabled={!events.length}
+                        disabled={!canUndo(events, db.hasSavedEvents)}
                         onClick={() => {
                           const id = events.at(-1)?.messageId
                           if (!id)
@@ -544,7 +553,10 @@ export function Portfolio({ page, tab }) {
                             update(events.filter((r) => r.messageId !== id))
                         }}
                       >
-                        {events.at(-1)?.messageId
+                        {events.length > 0 &&
+                        !canUndo(events, db.hasSavedEvents)
+                          ? 'Không thể xóa dòng duy nhất đã lưu'
+                          : events.at(-1)?.messageId
                           ? 'Hoàn tác báo cáo cuối'
                           : 'Hoàn tác dòng cuối'}
                       </button>

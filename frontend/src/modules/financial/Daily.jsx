@@ -161,8 +161,8 @@ export function Daily({ events, update }) {
                   {events.some((e) => e.messageId === id)
                     ? 'Đã ghi'
                     : reports[id]
-                      ? reports[id].length + ' lệnh'
-                      : 'Đọc PDF'}
+                    ? reports[id].length + ' lệnh'
+                    : 'Đọc PDF'}
                 </button>
               )
             })}
@@ -180,7 +180,7 @@ export function Daily({ events, update }) {
               fail('')
               notify('')
               try {
-                if (update(combine(events, rows)))
+                if (update(combine(events, rows, (msg) => window.confirm(msg))))
                   notify(
                     'Đã ghi ' +
                       rows.length +
